@@ -1,0 +1,17 @@
+{
+  "name": "tetris",
+  "version": "1.0.0",
+  "description": "A complete, guideline-compliant Tetris in a single HTML file — no build step, no dependencies.",
+  "main": "index.html",
+  "scripts": {
+    "test": "node test/logic.test.js",
+    "test:browser": "node test/browser.test.js",
+    "test:all": "node test/logic.test.js && node test/browser.test.js",
+    "start": "python3 -m http.server 8080 --directory ."
+  },
+  "keywords": ["tetris", "game", "canvas", "single-file", "vanilla-js", "no-dependencies"],
+  "license": "MIT",
+  "devDependencies": {
+    "playwright": "^1.49.0"
+  }
+}
