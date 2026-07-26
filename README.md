@@ -3,7 +3,7 @@
 A complete, modern Tetris in a **single HTML file** — no build step, no dependencies,
 no framework. Open `index.html` and play.
 
-**▶ Play it: https://ia-91c7ff8c9932f25c.fly.dev**
+**▶ Play it: https://adambaialiev.github.io/tetris/**
 
 <p align="center">
   <img src="screenshots/desktop.png" alt="Tetris running in a desktop browser" width="720">
