@@ -35,7 +35,9 @@ such as hard drops and Tetrises.
 
 ## Install
 
-Run `dist\Tetris-ify-Setup-1.3.0.exe`. The installer adds Start-menu and desktop shortcuts.
+Download `Tetris-ify-Setup-1.3.0.exe` (Windows ARM64) from
+[Releases](https://github.com/fullstackjefsong/Tetris-ify/releases/latest), or build it yourself
+into `dist\` with `npm run dist`. The installer adds Start-menu and desktop shortcuts.
 It is not code-signed, so on first run Windows SmartScreen will show a warning: choose
 **More info → Run anyway**.
 
