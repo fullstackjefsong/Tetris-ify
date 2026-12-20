@@ -1,6 +1,6 @@
 {
   "name": "tetris-ify",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Stack the blocks. Remix the classic. An offline Tetris game where every level remixes Korobeiniki into a new style.",
   "main": "main.js",
   "scripts": {
@@ -40,6 +40,7 @@
       "main.js",
       "index.html",
       "audio.js",
+      "psy.js",
       "fx.js",
       "title.js",
       "title.css",

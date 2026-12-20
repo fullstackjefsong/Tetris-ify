@@ -55,7 +55,9 @@ const inkOf = (page, sel) => page.evaluate(sel => {
   const logoBox = await page.locator('#tLogo').boundingBox();
   ok('the logo docks to the top-left corner', logoBox.x < 80 && logoBox.y < 80 && logoBox.width < 120,
     JSON.stringify(logoBox));
-  ok('seven soundtrack cards are listed (auto + 6 remixes)', await page.locator('.t-card').count() === 7);
+  ok('ten soundtrack cards are listed (auto + 9 remixes)', await page.locator('.t-card').count() === 10);
+  for (const id of ['cpop', 'kpop', 'xmas'])
+    ok(`the ${id} remix has a card`, await page.locator(`.t-card[data-id="${id}"]`).count() === 1);
   await page.waitForTimeout(1300);
   ok('the typewriter subtitle finishes', (await page.textContent('#tSub')) === 'Stack the blocks. Remix the classic.');
   await page.hover('.t-card[data-id="chip"]');
@@ -70,6 +72,14 @@ const inkOf = (page, sel) => page.evaluate(sel => {
   await page.click('[data-fx="full"]');
   await page.click('#tShake'); await page.click('#tShake');
   ok('the shake toggle round-trips', await page.evaluate(() => localStorage.getItem('tetrisify-shake')) === '1');
+  ok('psychedelic visuals are on by default with a live WebGL backdrop', await page.evaluate(() =>
+    document.documentElement.classList.contains('psy') && window.TetrisifyPsy.supported &&
+    getComputedStyle(document.getElementById('psy')).display === 'block'));
+  await page.click('[data-vis="classic"]');
+  ok('classic visuals turn the backdrop off and are saved', await page.evaluate(() =>
+    !document.documentElement.classList.contains('psy') && localStorage.getItem('tetrisify-visuals') === 'classic' &&
+    getComputedStyle(document.getElementById('psy')).display === 'none'));
+  await page.click('[data-vis="psy"]');
   ok('board canvas has real pixels', await page.evaluate(() =>
     document.getElementById('board').width > 200));
   ok('next preview is drawn', (await inkOf(page, '#next')) > 0.02,
@@ -194,7 +204,7 @@ const inkOf = (page, sel) => page.evaluate(sel => {
 
   const levels = await page.evaluate(async () => {
     const A = window.TetrisifyAudio, out = {};
-    for (const id of ['folk', 'lofi', 'neon', 'chip', 'tundra', 'hyper']) out[id] = await A.renderOffline(id, 6);
+    for (const id of ['folk', 'lofi', 'neon', 'chip', 'tundra', 'hyper', 'cpop', 'kpop', 'xmas']) out[id] = await A.renderOffline(id, 6);
     for (const k of ['move', 'rot', 'lock', 'drop', 'hold', 'clear', 'tetris', 'tspin', 'level', 'start', 'intro', 'perfect', 'over', 'pause', 'ui'])
       out[k] = await A.renderOffline(k, 2.5);
     return out;
@@ -204,7 +214,7 @@ const inkOf = (page, sel) => page.evaluate(sel => {
   for (const [k, v] of Object.entries(levels)) {
     ok(`"${k}" is audible and does not clip`, v.peak > 0.01 && v.peak < 1, JSON.stringify(v));
   }
-  const styleDb = ['folk', 'lofi', 'neon', 'chip', 'tundra', 'hyper'].map(id => 20 * Math.log10(levels[id].rms));
+  const styleDb = ['folk', 'lofi', 'neon', 'chip', 'tundra', 'hyper', 'cpop', 'kpop', 'xmas'].map(id => 20 * Math.log10(levels[id].rms));
   ok('remixes are loudness-matched within 3 dB', Math.max(...styleDb) - Math.min(...styleDb) < 3,
     styleDb.map(d => d.toFixed(1)).join(', '));
   const audit = await require('./audition').run({ quick: true });

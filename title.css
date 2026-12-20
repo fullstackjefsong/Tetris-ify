@@ -23,6 +23,10 @@
 }
 .t-vignette{position:absolute;inset:0;pointer-events:none;
   background:radial-gradient(ellipse at 50% 45%, transparent 45%, rgba(0,0,0,.65) 100%)}
+/* psychedelic mode: the liquid light show (psy.js) shows through */
+html.psy #title{background:radial-gradient(ellipse at 50% 42%, rgba(6,5,16,.12), rgba(6,5,16,.5) 75%)}
+html.psy .t-panel{background:linear-gradient(160deg, rgba(10,8,26,.62), rgba(10,8,26,.48))}
+html.psy .t-card{background:rgba(10,8,26,.4)}
 
 /* logo: starts centered and large, then docks to the top-left corner */
 #tLogo{
@@ -97,7 +101,7 @@
   padding:3px 7px;border-radius:6px;background:rgba(6,16,24,.18);vertical-align:3px}
 
 .t-label{font-size:calc(11px * var(--tz));letter-spacing:.24em;text-transform:uppercase;color:rgba(232,236,248,.45);align-self:flex-start}
-.t-cards{display:grid;grid-template-columns:repeat(7,1fr);gap:calc(8px * var(--tz));width:100%}
+.t-cards{display:grid;grid-template-columns:repeat(5,1fr);gap:calc(8px * var(--tz));width:100%}
 .t-card{
   --c1:#6ee7ff;--c2:#a78bfa;
   position:relative;cursor:pointer;text-align:left;font:inherit;color:inherit;
@@ -147,7 +151,7 @@
 .t-foot .t-copy{color:rgba(253,231,196,.5)}
 
 @media (max-width:760px){
-  .t-cards{grid-template-columns:repeat(4,1fr)}
+  .t-cards{grid-template-columns:repeat(3,1fr)}
   .t-foot{display:none}
 }
 @media (max-height:640px){

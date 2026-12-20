@@ -22,12 +22,15 @@ synthesized in real time with the Web Audio API.
 | 4 | Cartridge '89 | Soft chiptune |
 | 5 | Tundra Bells | Ambient |
 | 6 | Night Train | Liquid drum & bass |
+| 7 | Moonlit Shanghai | C-pop ballad (erhu, guzheng, piano) |
+| 8 | Seoul Starlight | K-pop synth-pop |
+| 9 | Snow Globe | Christmas (celesta, sleigh bells, pizzicato strings) |
 
 Every remix is voiced for long listening sessions: soft attacks, warm low-mids, rounded highs,
 and brushed drums. Sound effects are soft, pitched tones with no clicks, so a held arrow key
 doesn't tick. Run `node test/audition.js` to measure every remix and effect for sharpness,
 presence and spectral tilt and write listenable WAVs to `audition\`; `--quick` skips the WAVs.
-The chain repeats after level 6,
+The chain repeats after level 9,
 and the tempo rises slightly with each level. The Remix panel
 can loop a single style, switch to a new remix every two levels, keep one track, or turn music
 off. Music and effects have separate volume controls, and the mix ducks briefly under big moments
@@ -35,7 +38,7 @@ such as hard drops and Tetrises.
 
 ## Install
 
-Download `Tetris-ify-Setup-1.3.0.exe` (Windows ARM64) from
+Download `Tetris-ify-Setup-1.4.0.exe` (Windows ARM64) from
 [Releases](https://github.com/fullstackjefsong/Tetris-ify/releases/latest), or build it yourself
 into `dist\` with `npm run dist`. The installer adds Start-menu and desktop shortcuts.
 It is not code-signed, so on first run Windows SmartScreen will show a warning: choose
@@ -89,6 +92,14 @@ game-over menu to return to the title screen.
 **Settings → Effects** can be set to Full, Subtle, or Off, and screen shake can be turned off
 separately.
 
+## Visuals
+
+**Settings → Visuals** switches between **Psychedelic** (the default) and **Classic**. Psychedelic mode puts a
+liquid light show behind the game: warped oil-film colors that take on the current remix's palette,
+brighten on the beat, and flare on line clears. Blocks get an iridescent sheen, the skyline turns
+rainbow, and a Tetris spins the board through the color wheel. The well stays dark so pieces are
+always easy to read. With reduced motion turned on in Windows, it defaults to Classic.
+
 ## Development
 
 ```powershell
@@ -104,10 +115,11 @@ npm run dist           # build the Windows installer into dist\
 | File | Purpose |
 |---|---|
 | `index.html` | Game logic, rendering, input, and layout |
+| `psy.js` | Psychedelic WebGL backdrop (liquid light show) |
 | `fx.js` | Gameplay effects layer (particles, sweeps, shake, combo heat, beat glow) |
 | `title.js` / `title.css` | Title screen |
 | `assets/` | SONG Labs logo |
-| `audio.js` | Music engine (song data, six remixes, synth instruments, drums), sound effects, and the Remix panel |
+| `audio.js` | Music engine (song data, nine remixes, synth instruments, drums), sound effects, and the Remix panel |
 | `main.js` | Electron shell (offline, sandboxed, single instance) |
 | `build/` | Icon source and generated icons |
 

@@ -180,13 +180,85 @@ function hyperStep(c, b, V, D){
   }
 }
 
+// A-minor pentatonic for guzheng sweeps: A C D E G
+const PENTA = [0, 3, 5, 7, 10];
+const pentaRun = (a, n, up) => { const out = []; for (let i = 0; i < n; i++){ const k = up ? i : n - 1 - i; out.push(a + Math.floor(k / 5) * 12 + PENTA[k % 5]); } return out; };
+
+function cpopStep(c, b, V, D){
+  const { t, sd, sb, bar, ch, form, ev, harm } = c;
+  // C-pop ballad: erhu sings the tune over guzheng and soft piano
+  if (ev) V.erhu(b, t, ev.m - 12, ev.len * sd * .96, .2, { pan:.08, send:.45, echo:.16 });
+  if (harm != null) V.ks(b, t, harm, ev.len * sd, .16, { pan:-.25, send:.4, bright:.35 });
+  if (sb === 0 || sb === 8) voicing(ch, 52, ch.ext).forEach((m, i) => V.ep(b, t + i * .03, m, sd * 7.5, .08, { pan:-.12, send:.4 }));
+  const tones = voicing(ch, 57, ch.tri).concat(rootIn(ch.root, 57) + 12);
+  if (!form.mel && sb % 2 === 0) V.ks(b, t, tones[[0,1,2,3,2,3,1,2][(sb / 2) % 8]] + 12, sd * 3, .2, { pan:.2, send:.45, bright:.4 });
+  // guzheng glissando into every other bar, gentle and low in the mix
+  if (form.e > 1 && sb === 12 && bar % 2 === 1)
+    pentaRun(69, 7, true).forEach((m, i) => V.ks(b, t + i * sd * .5, m, sd * 2, .1 + i * .012, { pan:.3 - i * .06, send:.5, bright:.4 }));
+  const bass = bassOf(ch, 36);
+  if (sb === 0) V.bass(b, t, bass, sd * 7, .34, { wave:'sine', cut:300, grit:0 });
+  if (sb === 8) V.bass(b, t, bass + 7, sd * 7, .28, { wave:'sine', cut:300, grit:0 });
+  if (form.e > 1){
+    if (sb === 0 || sb === 10) D.kick(b, t, .4, { f0:95, f1:44, decay:.32 });
+    if (sb === 4 || sb === 12) D.snare(b, t, .1, { tone:900, decay:.22, send:.45 });
+    if (sb % 2 === 0) D.shaker(b, t, sb % 4 ? .018 : .026, { pan:.25 });
+  } else if (sb % 4 === 2) D.brush(b, t, .03, { pan:-.25 });
+}
+
+function kpopStep(c, b, V, D){
+  const { t, sd, sb, ch, form, ev, harm } = c;
+  // K-pop synth-pop: glossy but soft — rounded lead, offbeat chord stabs, bouncing octave bass, side-chain pump
+  if (ev){
+    V.saw(b, t, ev.m, ev.len * sd * .9, .11, { send:.35, echo:.22 });
+    V.bell(b, t, ev.m + 12, ev.len * sd, .018, { send:.45, decay:.7, index:.45, ratio:2 });
+  }
+  if (harm != null) V.pluck(b, t, harm, ev.len * sd, .05, { pan:-.3, send:.35 });
+  if (sb === 0) V.pad(b, t, voicing(ch, 52, ch.ext), sd * 16, .13, { cut:1700, atk:.3, rel:.8 });
+  if (form.e > 1 && sb % 4 === 0){ const p = b.pad.gain; p.setValueAtTime(.4, t); p.setTargetAtTime(1, t + .01, sd * 1.2); }
+  if (form.e > 1 && sb % 4 === 2) for (const m of voicing(ch, 60, ch.tri)) V.pluck(b, t, m, sd * 1.4, .042, { pan:.22, send:.3, echo:.2 });
+  if (!form.mel && sb % 2 === 0) V.pluck(b, t, voicing(ch, 69, ch.tri)[[0,1,2,1][(sb / 2) % 4]] + 12, sd * 1.5, .05, { pan:-.2, send:.4, echo:.3 });
+  if (sb % 2 === 0) V.bass(b, t, bassOf(ch, 36) + (sb % 4 === 2 ? 12 : 0), sd * 1.7, .27, { cut:420, grit:.2, sus:.6 });
+  if (form.e > 1){
+    if (sb % 4 === 0) D.kick(b, t, .5, { f0:115, f1:46, decay:.28 });
+    if (sb === 4 || sb === 12){ D.snare(b, t, .12, { tone:1100, decay:.18, send:.4 }); D.clap(b, t + .008, .045, { send:.5 }); }
+    if (sb % 2 === 1) D.hat(b, t, .022, { pan: sb % 4 === 1 ? -.25 : .25, tone:4800 });
+  } else {
+    if (sb === 0 || sb === 8) D.kick(b, t, .38, { f0:115, f1:46, decay:.28 });
+    if (sb % 4 === 2) D.hat(b, t, .02, { pan:.25, tone:4800 });
+  }
+}
+
+function xmasStep(c, b, V, D){
+  const { t, sd, sb, ch, form, ev, harm } = c;
+  // Christmas: celesta and music-box tune, string pad, pizzicato bass, sleigh bells and brushes, a light swing
+  if (ev){
+    V.bell(b, t, ev.m, ev.len * sd, .13, { pan:.12, send:.55, decay:1.6, index:.35, ratio:4 });
+    V.ep(b, t, ev.m - 12, ev.len * sd * .9, .07, { pan:.05, send:.4 });
+  }
+  if (harm != null) V.bell(b, t, harm, ev.len * sd, .05, { pan:-.25, send:.55, decay:1.4, index:.3, ratio:4 });
+  if (sb === 0) V.pad(b, t, voicing(ch, 52, ch.tri).concat(rootIn(ch.root, 52) + 12), sd * 16, .13, { cut:1200, atk:.7, rel:1.4 });
+  const bass = bassOf(ch, 40);
+  if (sb === 0) V.ks(b, t, bass, sd * 3, .42, { send:.2 });
+  if (sb === 6) V.ks(b, t, bass, sd * 2, .28, { send:.2 });
+  if (sb === 8) V.ks(b, t, bass - 5, sd * 3, .38, { send:.2 });
+  if (!form.mel && sb % 2 === 0) V.bell(b, t, voicing(ch, 76, ch.tri)[[0,1,2,1][(sb / 2) % 4]], sd * 2, .05, { pan:.3, send:.7, decay:1.2, index:.3, ratio:3.5 });
+  if (form.e > 1){
+    if (sb % 2 === 0) D.jingle(b, t, sb % 4 === 0 ? .05 : .032, { pan:.3, send:.3 });
+    if (sb === 0 || sb === 8) D.kick(b, t, .3, { f0:90, f1:44, decay:.3 });
+    if (sb === 4 || sb === 12) D.brush(b, t, .07, { pan:-.15, tone:4800, decay:.16 });
+  } else if (sb % 4 === 0) D.jingle(b, t, .03, { pan:.3, send:.35 });
+}
+
 const STYLES = [
   { id:'folk',   name:'Village Square', genre:'Balalaika & accordion folk', tag:'FOLK',  colors:['#f59e0b','#dc2626'], bpm:104, lowpass:6500, gain:2.6, verb:.55, step:folkStep },
   { id:'lofi',   name:'Dacha Lo-Fi',    genre:'Lo-fi hip-hop',              tag:'LO-FI', colors:['#a78bfa','#f472b6'], bpm:78,  lowpass:8000, gain:.8,  verb:.55, swing:.2, delay:.75, step:lofiStep },
   { id:'neon',   name:'Neon Moscow',    genre:'Chillwave',                  tag:'CHILL', colors:['#22d3ee','#d946ef'], bpm:92,  lowpass:8000, gain:.86, verb:.65, delay:.75, step:neonStep },
   { id:'chip',   name:"Cartridge '89",  genre:'Soft chiptune',              tag:'8-BIT', colors:['#4ade80','#15803d'], bpm:120, lowpass:6000, gain:1.1, verb:.35, step:chipStep },
   { id:'tundra', name:'Tundra Bells',   genre:'Ambient',                    tag:'CALM',  colors:['#93c5fd','#4f46e5'], bpm:72,  lowpass:10000,gain:.88, verb:1,   step:tundraStep },
-  { id:'hyper',  name:'Night Train',    genre:'Liquid drum & bass',         tag:'LIQUID',colors:['#fb7185','#6366f1'], bpm:84,  lowpass:8500, gain:.56, verb:.6,  delay:.75, step:hyperStep }
+  { id:'hyper',  name:'Night Train',    genre:'Liquid drum & bass',         tag:'LIQUID',colors:['#fb7185','#6366f1'], bpm:84,  lowpass:8500, gain:.56, verb:.6,  delay:.75, step:hyperStep },
+  { id:'cpop',   name:'Moonlit Shanghai', genre:'C-pop ballad',             tag:'C-POP', colors:['#f43f5e','#fbbf24'], bpm:76,  lowpass:7500, gain:.89,   verb:.7,  delay:.75, swing:.08, step:cpopStep },
+  { id:'kpop',   name:'Seoul Starlight', genre:'K-pop synth-pop',           tag:'K-POP', colors:['#f472b6','#38bdf8'], bpm:104, lowpass:8000, gain:.9,  verb:.5,  delay:.75, step:kpopStep },
+  { id:'xmas',   name:'Snow Globe',     genre:'Christmas',                  tag:'XMAS',  colors:['#ef4444','#22c55e'], bpm:96,  lowpass:8500, gain:2.2,  verb:.7,  swing:.16, step:xmasStep }
 ];const MENU_STYLE = STYLES[4];
 
 /* ============================ engine ============================ */
@@ -390,6 +462,22 @@ function createEngine(ctx){
       g.gain.setTargetAtTime(vel * (o.sus || .8), t + .008, .25); g.gain.setTargetAtTime(0, end, .05);
       out(g, b, o); for (const x of [s, w]){ x.start(t); x.stop(end + .4); }
     },
+    erhu(b, t, m, dur, vel, o = {}){   // bowed two-string fiddle: slides into the note, singing vibrato, soft nasal body
+      const f = hz(m), end = t + dur, g = G(0);
+      const lp = F('lowpass', Math.min(f * 3.2, 2600), .5), body = F('peaking', 950, 1.3); body.gain.value = 3.5;
+      const lfo = O('sine', 5.3), lg = G(0);
+      lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f * .011, t + Math.min(.45, dur * .7));
+      lfo.connect(lg); lfo.start(t); lfo.stop(end + .5);
+      for (const [w, d, v] of [['sawtooth', 0, .42], ['triangle', .0025, .8]]){
+        const fr = f * (1 + d), x = O(w, fr), xg = G(v);
+        x.frequency.setValueAtTime(fr * (o.slide === 0 ? 1 : .955), t);
+        x.frequency.exponentialRampToValueAtTime(fr, t + .085);
+        lg.connect(x.frequency); x.connect(xg); xg.connect(lp); x.start(t); x.stop(end + .5);
+      }
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vel, t + .09);
+      g.gain.setTargetAtTime(vel * .82, t + .09, .3); g.gain.setTargetAtTime(0, end, .13);
+      lp.connect(body); body.connect(g); out(g, b, o);
+    },
     reese(b, t, m, dur, vel, o = {}){
       const f = hz(m), end = t + dur, lp = F('lowpass', 380, 2), g = G(0);
       const lfo = O('sine', .6), lg = G(160); lfo.connect(lg); lg.connect(lp.frequency);
@@ -440,7 +528,13 @@ function createEngine(ctx){
       blip(b, t, 'sine', 100, 68, .12, vel, .3);
       noiseHit(b, t, 'lowpass', 600, .7, vel * .3, .04);
     },
-    crackle(b, t, vel){ noiseHit(b, t, 'bandpass', 2200, .7, vel, .0015); }
+    crackle(b, t, vel){ noiseHit(b, t, 'bandpass', 2200, .7, vel, .0015); },
+    // sleigh bells: a loose cluster of small soft jingles rather than one sharp hit
+    jingle(b, t, vel, o = {}){
+      for (let k = 0; k < 4; k++)
+        noiseHit(b, t + k * .011 + Math.random() * .006, 'bandpass', 5200 + k * 650, 2.2, vel * (1 - k * .16), .06 + k * .02,
+          { pan:(o.pan || 0) + (k - 1.5) * .08, atk:.004, send:o.send });
+    }
   };
 
   /* ---- tracks & scheduling ---- */

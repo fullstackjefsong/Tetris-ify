@@ -287,6 +287,7 @@ function moveCard(dir){
 function paintSettings(){
   const g = G(); if (!g) return;
   for (const b of root.querySelectorAll('[data-fx]')) b.classList[b.dataset.fx === g.fxMode ? 'add' : 'remove']('on');
+  for (const b of root.querySelectorAll('[data-vis]')) b.classList[b.dataset.vis === g.visuals ? 'add' : 'remove']('on');
   const s = $('tShake');
   s.classList[g.shake ? 'add' : 'remove']('on'); s.textContent = g.shake ? 'On' : 'Off';
   s.setAttribute('aria-pressed', g.shake ? 'true' : 'false');
@@ -299,6 +300,10 @@ $('tSettingsBtn').addEventListener('click', () => {
 });
 for (const b of root.querySelectorAll('[data-fx]')) b.addEventListener('click', () => {
   const g = G(); if (g){ g.setFx(b.dataset.fx); paintSettings(); }
+  const a = A(); if (a) a.sfx('ui');
+});
+for (const b of root.querySelectorAll('[data-vis]')) b.addEventListener('click', () => {
+  const g = G(); if (g){ g.setVisuals(b.dataset.vis); paintSettings(); }
   const a = A(); if (a) a.sfx('ui');
 });
 $('tShake').addEventListener('click', () => {
