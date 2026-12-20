@@ -143,6 +143,31 @@
     100%{filter:hue-rotate(360deg) saturate(1)}
   }
 
+  /* Soviet retro mode: Red Square at night (soviet.js), enamel pieces in an Электроника-60 terminal */
+  #ussr{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;display:none}
+  html.soviet #ussr{display:block}
+  html.soviet.ussr-title #ussr{z-index:99}
+  html.soviet{
+    --bg:#120807;--panel:rgba(30,10,8,.74);--line:rgba(242,193,78,.26);
+    --text:#f1e6cc;--muted:#c2a27a;--accent:#f2c14e;--accent2:#e0312b;
+  }
+  html.soviet body{background:#0b0404;font-family:Bahnschrift,"DIN Alternate","Arial Narrow",ui-sans-serif,system-ui,"Microsoft YaHei UI",sans-serif}
+  html.soviet .card{border-radius:4px;border-top:3px solid #c8102e;box-shadow:0 10px 30px -16px rgba(0,0,0,.9)}
+  html.soviet .card h2{color:#f2c14e;letter-spacing:.2em}
+  html.soviet .stat b{color:#7dff9a;font-family:"Cascadia Mono",Consolas,ui-monospace,monospace;text-shadow:0 0 8px rgba(125,255,154,.45)}
+  html.soviet .btn{border-radius:3px;color:#1a0505;box-shadow:0 10px 26px -10px rgba(224,49,43,.7)}
+  html.soviet .icon-btn,html.soviet .music-select,html.soviet .music-level-select{border-radius:3px}
+  html.soviet .music-select,html.soviet .music-level-select{background:#1d0b08}
+  html.soviet .music-control.primary{color:#1a0505}
+  html.soviet .board-wrap{border-radius:6px;background:linear-gradient(180deg, rgba(20,6,5,.35), rgba(20,6,5,.15));border-color:rgba(242,193,78,.3)}
+  html.soviet #board{border-radius:4px;background:#050b06;
+    box-shadow:0 0 0 3px #2a2620, 0 0 0 9px #cbbd9c, 0 0 0 10px #8c7f63, 0 0 46px 6px rgba(125,255,154,.16), 0 24px 70px -10px rgba(0,0,0,.95)}
+  html.soviet .overlay{background:rgba(12,5,4,.82)}
+  html.soviet #toast{color:#fff4d6;text-shadow:0 0 22px rgba(224,49,43,.95),0 2px 12px rgba(0,0,0,.85)}
+  html.soviet #toast.big{background:linear-gradient(92deg,#fff4d6,#f2c14e 45%,#e0312b);-webkit-background-clip:text;background-clip:text;
+    filter:drop-shadow(0 0 16px rgba(224,49,43,.8)) drop-shadow(0 2px 6px rgba(0,0,0,.8))}
+  html.soviet .level-card{border-radius:4px;border-top:3px solid #c8102e;background:linear-gradient(135deg,rgba(26,8,6,.9),rgba(26,8,6,.7))}
+
   .overlay{
     position:absolute;inset:8px;border-radius:9px;z-index:4;
     background:rgba(6,8,16,.87);
@@ -432,8 +457,7 @@
       <div class="music-level">
         <label for="levelTrackBehavior" data-i18n="onLevelUp">On level-up</label>
         <select class="music-level-select" id="levelTrackBehavior">
-          <option value="every" data-i18n="lvl.every">Cycle styles (current song)</option>
-          <option value="shuffle" data-i18n="lvl.shuffle">Shuffle songs + styles</option>
+          <option value="every" data-i18n="lvl.every">New track every level</option>
           <option value="off" data-i18n="lvl.off">Stay on this track</option>
         </select>
       </div>
@@ -472,7 +496,7 @@
           <button type="button" data-lang="en">English</button><button type="button" data-lang="zh">中文</button>
         </span></span>
         <span><span data-i18n="set.visuals">Visuals</span><span class="t-seg">
-          <button type="button" data-vis="psy" data-i18n="set.psy">Psychedelic</button><button type="button" data-vis="classic" data-i18n="set.classic">Classic</button>
+          <button type="button" data-vis="psy" data-i18n="set.psy">Psychedelic</button><button type="button" data-vis="soviet" data-i18n="set.soviet">Soviet retro</button><button type="button" data-vis="classic" data-i18n="set.classic">Classic</button>
         </span></span>
         <span><span data-i18n="set.fx">Visual effects</span><span class="t-seg">
           <button type="button" data-fx="full" data-i18n="set.full">Full</button><button type="button" data-fx="subtle" data-i18n="set.subtle">Subtle</button><button type="button" data-fx="off" data-i18n="set.off">Off</button>
@@ -489,6 +513,7 @@
 
 <script src="./i18n.js"></script>
 <script src="./psy.js"></script>
+<script src="./soviet.js"></script>
 <script src="./fx.js"></script>
 <script src="./audio.js"></script>
 <script>
@@ -503,6 +528,16 @@ const COLORS = {
   O:['#fde047','#eab308'], S:['#4ade80','#16a34a'], T:['#c084fc','#9333ea'],
   Z:['#fb7185','#e11d48']
 };
+// COLORS is shared by reference with fx.js, so themes swap its entries in place
+const PALETTES = {
+  normal: JSON.parse(JSON.stringify(COLORS)),
+  soviet: {                                  // poster-and-enamel colours of the period
+    I:['#e0312b','#a51d18'], J:['#2f9c84','#1c6b5a'], L:['#e07b2c','#ad5517'],
+    O:['#f2c14e','#c9962a'], S:['#8a9a3b','#5f6c22'], T:['#efe2c0','#c9b78f'],
+    Z:['#4f7ea8','#2f5577']
+  }
+};
+const usePalette = name => { for (const k in COLORS) COLORS[k] = PALETTES[name][k].slice(); };
 
 const SHAPES = {
   I:[[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]],
@@ -671,18 +706,38 @@ function drawStage(ts, force){
     STAGE_COLS[i] += (target - STAGE_COLS[i]) * k;
   }
   const x0L = (W - bw) / 2 - s - per * s, x0R = (W + bw) / 2 + s;
-  const rainbow = psyOn() && !reduceMotion;
+  const rainbow = psyOn() && !reduceMotion, sov = sovOn();
+  const sovCols = ['#c8102e', '#f2c14e'];
   for (let i = 0; i < need; i++){
     const x = i < per ? x0L + i * s : x0R + (i - per) * s;
     const h = Math.round(STAGE_COLS[i] * rows);
     for (let r = 0; r < h; r++){
       const y = H - (r + 1) * s, fade = .03 + .09 * (1 - r / rows);
-      sctx.globalAlpha = rainbow ? fade * 1.8 : fade;
-      sctx.fillStyle = rainbow ? `hsl(${((ts / 25 + i * 22 + r * 9) % 360).toFixed(0)},95%,66%)` : (r % 2 ? colors[1] : colors[0]);
-      roundRect(sctx, x + 2, y + 2, s - 4, s - 4, s * .18); sctx.fill();
+      sctx.globalAlpha = rainbow ? fade * 1.8 : sov ? fade * 1.6 : fade;
+      sctx.fillStyle = rainbow ? `hsl(${((ts / 25 + i * 22 + r * 9) % 360).toFixed(0)},95%,66%)` : (r % 2 ? (sov ? sovCols : colors)[1] : (sov ? sovCols : colors)[0]);
+      if (sov) sctx.fillRect(x + 2, y + 2, s - 4, s - 4);
+      else { roundRect(sctx, x + 2, y + 2, s - 4, s - 4, s * .18); sctx.fill(); }
     }
   }
   sctx.globalAlpha = 1;
+  if (sov) terminal(ts, x0L, x0R, per * s);
+}
+
+// Soviet retro: the flanks become the Электроника-60 terminal the first Tetris was written on
+function terminal(ts, xL, xR, w){
+  if (w < CELL * 3) return;
+  const fs = Math.max(9, Math.min(15, w / 11)), lh = fs * 1.5, cursor = Math.floor(ts / 530) % 2 && !reduceMotion;
+  const val = id => { const el = $(id); return el ? el.textContent : ''; };
+  sctx.save();
+  sctx.font = `600 ${fs.toFixed(1)}px "Cascadia Mono",Consolas,ui-monospace,monospace`;
+  sctx.textBaseline = 'top'; sctx.fillStyle = '#7dff9a';
+  sctx.shadowColor = 'rgba(125,255,154,.7)'; sctx.shadowBlur = fs * .6;
+  sctx.globalAlpha = .78;
+  const left = ['ЭЛЕКТРОНИКА-60', 'ВЦ АН СССР · 1984', '', '> ТЕТРИС.SAV', ''];
+  left.forEach((t, i) => sctx.fillText(t, xL + 4, CELL * .8 + i * lh));
+  const right = [`СЧЁТ   ${val('score')}`, `УРОВЕНЬ ${val('level')}`, `ЛИНИИ  ${val('lines')}`, '', '> ' + (cursor ? '█' : '')];
+  right.forEach((t, i) => sctx.fillText(t, xR + 4, CELL * .8 + i * lh));
+  sctx.restore();
 }
 
 /* ============================ flair ============================ */
@@ -696,11 +751,20 @@ let shakeOn = localStorage.getItem('tetrisify-shake') !== '0';
 fx.setMode(fxMode); fx.setShake(shakeOn && !reduceMotion);
 
 // psychedelic backdrop (psy.js); absent in headless logic tests
-const psy = window.TetrisifyPsy || null;
+const psy = window.TetrisifyPsy || null, ussr = window.TetrisifyUSSR || null;
+const VIS_MODES = ['psy', 'soviet', 'classic'];
 let visMode = localStorage.getItem('tetrisify-visuals');
-if (visMode !== 'psy' && visMode !== 'classic') visMode = reduceMotion ? 'classic' : 'psy';
+if (!VIS_MODES.includes(visMode)) visMode = reduceMotion ? 'classic' : 'psy';
 const psyOn = () => !!(psy && psy.on);
-if (psy){ psy.set(visMode === 'psy'); psy.title(true); }
+const sovOn = () => visMode === 'soviet';
+const backdrops = fn => { if (psy) fn(psy); if (ussr) fn(ussr); };
+function applyVisuals(){
+  if (psy) psy.set(visMode === 'psy');
+  if (ussr) ussr.set(visMode === 'soviet');
+  usePalette(sovOn() ? 'soviet' : 'normal');
+}
+applyVisuals();
+backdrops(b => b.title(true));
 let psyDrawT = 0;
 
 let danger = false, shakeY = 0, titleUp = true, paletteT = 0, paletteId = null;
@@ -710,7 +774,7 @@ let settle = null;                          // rows above a clear drop into plac
 function setDanger(on){
   if (on === danger) return;
   danger = on; fx.setDanger(on);
-  if (psy) psy.danger(on);
+  backdrops(b => b.danger(on));
   if (audio() && audio().danger) audio().danger(on);
 }
 function fxFrame(dt){
@@ -758,7 +822,7 @@ function showLevelCard(){
   if (fxMode !== 'off'){ el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
   else toast(tr('lc.level', { n: level }));
   fx.levelUp(s && s.colors);
-  if (psy) psy.pulse(.7);
+  backdrops(b => b.pulse(.7));
 }
 
 /* ============================ state ============================ */
@@ -975,8 +1039,8 @@ function applyClear(){
   toast(n === 4 ? label + '!' : label, difficult ? 'big' : '');
   const midY = (rows.reduce((a, y) => a + y, 0) / n - HIDDEN + .5) * CELL;
   fx.text('+' + pts.toLocaleString(), COLS * CELL / 2, midY, difficult);
-  if (psy && fxMode !== 'off'){
-    psy.pulse(n === 4 ? 1 : (spin ? .55 : .15 * n));
+  if (fxMode !== 'off'){
+    backdrops(b => b.pulse(n === 4 ? 1 : (spin ? .55 : .15 * n)));
     if (n === 4 && psyOn() && !reduceMotion){ boardCv.classList.remove('trip'); void boardCv.offsetWidth; boardCv.classList.add('trip'); }
   }
   if (perfect){
@@ -1064,8 +1128,35 @@ function roundRect(ctx, x, y, w, h, r){
   ctx.closePath();
 }
 
+// Soviet retro: square enamel tiles with a pressed-steel bevel; the ghost is the original
+// Электроника-60 piece, drawn as green phosphor brackets "[ ]"
+function enamel(ctx, px, py, size, c1, c2, alpha, ghost){
+  ctx.save();
+  if (ghost){
+    ctx.globalAlpha = alpha * .8;
+    ctx.fillStyle = '#7dff9a'; ctx.shadowColor = 'rgba(125,255,154,.8)'; ctx.shadowBlur = size * .3;
+    ctx.font = `700 ${Math.round(size * .78)}px "Cascadia Mono",Consolas,ui-monospace,monospace`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('[]', px + size / 2, py + size * .54);
+    ctx.restore(); return;
+  }
+  const pad = Math.max(1, size * .05), x = px + pad, y = py + pad, s = size - pad * 2, b = Math.max(1.5, s * .13);
+  ctx.globalAlpha = alpha;
+  const g = ctx.createLinearGradient(x, y, x + s, y + s);
+  g.addColorStop(0, c1); g.addColorStop(1, c2);
+  ctx.fillStyle = g; ctx.fillRect(x, y, s, s);
+  ctx.globalAlpha = alpha * .38; ctx.fillStyle = '#fff8e6';
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + s, y); ctx.lineTo(x + s - b, y + b); ctx.lineTo(x + b, y + b); ctx.lineTo(x + b, y + s - b); ctx.lineTo(x, y + s); ctx.fill();
+  ctx.globalAlpha = alpha * .42; ctx.fillStyle = '#1a0503';
+  ctx.beginPath(); ctx.moveTo(x + s, y + s); ctx.lineTo(x, y + s); ctx.lineTo(x + b, y + s - b); ctx.lineTo(x + s - b, y + s - b); ctx.lineTo(x + s - b, y + b); ctx.lineTo(x + s, y); ctx.fill();
+  ctx.globalAlpha = alpha * .22; ctx.fillStyle = '#fff';
+  ctx.fillRect(x + b * 1.4, y + b * 1.4, s * .3, Math.max(1, s * .07));
+  ctx.restore();
+}
+
 function block(ctx, px, py, size, type, alpha = 1, ghost = false){
   const [c1, c2] = COLORS[type];
+  if (sovOn()) return enamel(ctx, px, py, size, c1, c2, alpha, ghost);
   const pad = Math.max(1, size * 0.055), r = Math.max(2, size * 0.18);
   const x = px + pad, y = py + pad, s = size - pad * 2;
   ctx.save();
@@ -1088,11 +1179,11 @@ function block(ctx, px, py, size, type, alpha = 1, ghost = false){
 }
 
 function draw(){
-  const W = COLS * CELL, H = ROWS * CELL;
-  bctx.fillStyle = '#080a12';
+  const W = COLS * CELL, H = ROWS * CELL, sov = sovOn();
+  bctx.fillStyle = sov ? '#050b06' : '#080a12';
   bctx.fillRect(0, 0, W, H);
 
-  bctx.strokeStyle = 'rgba(255,255,255,.045)';
+  bctx.strokeStyle = sov ? 'rgba(125,255,154,.07)' : 'rgba(255,255,255,.045)';
   bctx.lineWidth = 1;
   bctx.beginPath();
   for (let x = 1; x < COLS; x++){ bctx.moveTo(x * CELL + .5, 0); bctx.lineTo(x * CELL + .5, H); }
@@ -1140,6 +1231,14 @@ function draw(){
     for (let i = 0; i <= 6; i++) g.addColorStop(i / 6, `hsl(${((ph * 360 + i * 60) % 360).toFixed(0)},100%,60%)`);
     bctx.save(); bctx.globalCompositeOperation = 'overlay'; bctx.globalAlpha = .24;
     bctx.fillStyle = g; bctx.fillRect(0, 0, W, H); bctx.restore();
+  }
+  // CRT scanlines and a soft phosphor vignette
+  if (sov){
+    bctx.fillStyle = 'rgba(0,0,0,.16)';
+    for (let y = 0; y < H; y += 3) bctx.fillRect(0, y, W, 1);
+    const v = bctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .3, W / 2, H / 2, Math.hypot(W, H) * .62);
+    v.addColorStop(0, 'rgba(125,255,154,.035)'); v.addColorStop(1, 'rgba(0,0,0,.4)');
+    bctx.fillStyle = v; bctx.fillRect(0, 0, W, H);
   }
 
   if (state === 'playing'){
@@ -1397,7 +1496,7 @@ function toTitle(){
   held.left = held.right = false; softHeld = false;
   hideOverlay(); setDanger(false); combo = -1; backToBack = false; paintCombo(); fx.reset();
   titleUp = true; boardCv.style.transform = '';
-  if (psy) psy.title(true);
+  backdrops(b => b.title(true));
   if (audio()) audio().menu();
   if (window.TetrisifyTitle) window.TetrisifyTitle.show();
   draw();
@@ -1415,9 +1514,9 @@ window.TetrisifyGame = {
   get best(){ return best; },
   get visuals(){ return visMode; },
   setVisuals(m){
-    if (m !== 'psy' && m !== 'classic') return;
+    if (!VIS_MODES.includes(m)) return;
     visMode = m; localStorage.setItem('tetrisify-visuals', m);
-    if (psy) psy.set(m === 'psy');
+    applyVisuals();
     if (!psyOn()) boardCv.classList.remove('trip');
     draw(); drawStage(performance.now(), true);
   },
@@ -1428,7 +1527,8 @@ window.TetrisifyGame = {
   setShake(on){
     shakeOn = !!on; localStorage.setItem('tetrisify-shake', on ? '1' : '0'); fx.setShake(shakeOn && !reduceMotion);
   },
-  titleUp(on){ titleUp = !!on; if (psy) psy.title(titleUp); }
+  get colors(){ return COLORS; },
+  titleUp(on){ titleUp = !!on; backdrops(b => b.title(titleUp)); }
 };
 onTap('btnPause', togglePause);
 $('btnSound').addEventListener('click', e => {

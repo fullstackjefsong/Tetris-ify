@@ -27,6 +27,20 @@
 html.psy #title{background:radial-gradient(ellipse at 50% 42%, rgba(6,5,16,.12), rgba(6,5,16,.5) 75%)}
 html.psy .t-panel{background:linear-gradient(160deg, rgba(10,8,26,.62), rgba(10,8,26,.48))}
 html.psy .t-card{background:rgba(10,8,26,.4)}
+/* Soviet retro: Red Square (soviet.js) behind a red-and-gold poster palette */
+html.soviet #title{background:radial-gradient(ellipse at 50% 40%, rgba(12,4,4,.2), rgba(12,4,4,.55) 80%);font-family:Bahnschrift,"DIN Alternate","Arial Narrow",ui-sans-serif,system-ui,"Microsoft YaHei UI",sans-serif}
+html.soviet .t-panel{border-radius:6px;background:linear-gradient(160deg, rgba(34,10,8,.74), rgba(20,6,5,.6));
+  border:1px solid rgba(242,193,78,.3);border-top:3px solid #c8102e}
+html.soviet .t-card{border-radius:4px;background:rgba(24,8,6,.5)}
+html.soviet #tWord{filter:drop-shadow(0 0 18px rgba(224,49,43,.45)) drop-shadow(0 8px 24px rgba(0,0,0,.6))}
+html.soviet .t-glow{background:radial-gradient(ellipse at 50% 55%, rgba(224,49,43,.45), rgba(242,193,78,.12) 45%, transparent 70%)}
+html.soviet .t-sub::after{background:#7dff9a}
+html.soviet .t-play{border-radius:4px;color:#1a0505;background:linear-gradient(92deg,#f2c14e,#e0312b 60%,#a3000f);
+  box-shadow:0 0 0 1px rgba(255,241,207,.3) inset, 0 10px 40px rgba(224,49,43,calc(.25 + .3 * var(--beat)))}
+html.soviet .t-song{border-radius:3px}
+html.soviet .t-song.sel,html.soviet .t-seg button.on{color:#1a0505;background:linear-gradient(92deg,#f2c14e,#e0312b)}
+html.soviet .t-seg,html.soviet .t-seg button,html.soviet .t-toggle,html.soviet .t-link{border-radius:3px}
+html.soviet .t-toggle.on{background:rgba(242,193,78,.16);color:#f8dc8c;border-color:rgba(242,193,78,.5)}
 
 /* logo: starts centered and large, then docks to the top-left corner */
 #tLogo{

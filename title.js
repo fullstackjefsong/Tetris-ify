@@ -81,7 +81,8 @@ const wordCells = [];
 const WCOLS = 49;
 const wordCv = $('tWord'), wctx = wordCv.getContext('2d');
 let ww = 0, wh = 0, wcell = 0;
-const wordStops = ['#67e8f9', '#818cf8', '#c084fc', '#f472b6'];
+const wordStops = () => soviet() ? ['#fff1cf', '#f2c14e', '#e0312b', '#a3000f'] : ['#67e8f9', '#818cf8', '#c084fc', '#f472b6'];
+const soviet = () => document.documentElement.classList.contains('soviet');
 function sizeWord(){
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   ww = wordCv.clientWidth || 800; wcell = ww / WCOLS; wh = wcell * (5 + HEAD);
@@ -106,7 +107,8 @@ function drawWord(now){
   else wordStill = false;
   wctx.clearRect(0, 0, ww, wh);
   const grad = wctx.createLinearGradient(0, 0, ww, 0);
-  wordStops.forEach((c, i) => grad.addColorStop(i / (wordStops.length - 1), c));
+  const stops = wordStops();
+  stops.forEach((c, i) => grad.addColorStop(i / (stops.length - 1), c));
   const pad = wcell * .07, s = wcell - pad * 2, r = wcell * .2;
   const startAt = reduce ? 0 : 900;
   for (const c of wordCells){
@@ -137,18 +139,18 @@ function drawWord(now){
 /* ---------- background: parallax tetromino rain + spectrum ribbon ---------- */
 const bg = $('tBg'), bctx = bg.getContext('2d');
 let bw = 0, bh = 0;
-const sprites = {};
+let sprites = {};
 function sprite(type){
   if (sprites[type]) return sprites[type];
   const S = 40, cv = document.createElement('canvas'), m = SHAPES[type];
   const w = Math.max(...m.map(p => p[0])) + 1, h = Math.max(...m.map(p => p[1])) + 1;
   cv.width = w * S; cv.height = h * S;
-  const c = cv.getContext('2d');
+  const c = cv.getContext('2d'), g0 = G(), col = (g0 && g0.colors || COLORS)[type], sq = soviet();
   for (const [x, y] of m){
     const g = c.createLinearGradient(0, y * S, 0, y * S + S);
-    g.addColorStop(0, COLORS[type][0]); g.addColorStop(1, COLORS[type][1]);
-    c.fillStyle = g; rr(c, x * S + 2, y * S + 2, S - 4, S - 4, 8); c.fill();
-    c.fillStyle = 'rgba(255,255,255,.35)'; rr(c, x * S + 7, y * S + 6, S - 14, 7, 3); c.fill();
+    g.addColorStop(0, col[0]); g.addColorStop(1, col[1]);
+    c.fillStyle = g; rr(c, x * S + 2, y * S + 2, S - 4, S - 4, sq ? 1 : 8); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.35)'; rr(c, x * S + 7, y * S + 6, S - 14, 7, sq ? 1 : 3); c.fill();
   }
   return (sprites[type] = cv);
 }
@@ -208,11 +210,12 @@ function drawBg(now, dt){
   energy /= N + 1;
   beatV += ((v ? Math.min(1, energy * 1.8) : 0) - beatV) * Math.min(1, dt / 120);
   root.style.setProperty('--beat', beatV.toFixed(3));
+  const rib = soviet() ? ['224,49,43', '242,193,78', '255,241,207'] : ['103,232,249', '192,132,252', '244,114,182'];
   for (const [mul, alpha, width] of [[1, .55, 2], [-.6, .25, 1.2]]){
     const g = bctx.createLinearGradient(0, 0, bw, 0);
-    g.addColorStop(0, 'rgba(103,232,249,0)'); g.addColorStop(.2, `rgba(103,232,249,${alpha})`);
-    g.addColorStop(.55, `rgba(192,132,252,${alpha})`); g.addColorStop(.85, `rgba(244,114,182,${alpha})`);
-    g.addColorStop(1, 'rgba(244,114,182,0)');
+    g.addColorStop(0, `rgba(${rib[0]},0)`); g.addColorStop(.2, `rgba(${rib[0]},${alpha})`);
+    g.addColorStop(.55, `rgba(${rib[1]},${alpha})`); g.addColorStop(.85, `rgba(${rib[2]},${alpha})`);
+    g.addColorStop(1, `rgba(${rib[2]},0)`);
     bctx.strokeStyle = g; bctx.lineWidth = width;
     bctx.beginPath();
     for (let i = 0; i <= N; i++){
@@ -224,7 +227,8 @@ function drawBg(now, dt){
   }
   // soft glow under the ribbon
   const gl = bctx.createRadialGradient(bw / 2, base, 0, bw / 2, base, Math.max(bw, bh) * .5);
-  gl.addColorStop(0, `rgba(167,139,250,${.06 + .1 * beatV})`); gl.addColorStop(1, 'rgba(167,139,250,0)');
+  const gc = soviet() ? '224,49,43' : '167,139,250';
+  gl.addColorStop(0, `rgba(${gc},${.06 + .1 * beatV})`); gl.addColorStop(1, `rgba(${gc},0)`);
   bctx.fillStyle = gl; bctx.fillRect(0, 0, bw, bh);
 }
 
@@ -244,15 +248,17 @@ const songsEl = $('tSongs');
 const chips = [];
 function buildSongs(){
   const a = A(); if (!a || !songsEl) return;
-  for (const s of a.songs){
-    const id = s.id;
+  // Shuffle comes first, like Auto among the remix styles
+  for (const s of [null].concat(a.songs)){
+    const id = s ? s.id : 'shuffle';
     const b = document.createElement('button');
     b.className = 't-song'; b.type = 'button'; b.dataset.id = id;
     b.innerHTML = '<b></b><span></span>';
     b._song = s;
-    // hovering a song auditions it in the title remix
-    b.addEventListener('pointerenter', () => hoverSong(id));
-    b.addEventListener('focus', () => hoverSong(id));
+    // hovering a song auditions it in the title remix; Shuffle stays on the title theme
+    const aud = s ? id : null;
+    b.addEventListener('pointerenter', () => hoverSong(aud));
+    b.addEventListener('focus', () => hoverSong(aud));
     b.addEventListener('pointerleave', () => hoverSong(null));
     b.addEventListener('blur', () => hoverSong(null));
     b.addEventListener('click', () => { a.setSong(id); a.sfx('ui'); paintSongs(); });
@@ -264,6 +270,12 @@ function buildSongs(){
 function labelSongs(){
   for (const b of chips){
     const s = b._song;
+    if (!s){
+      b.firstChild.textContent = tr('song.shuffleChip', null, 'Shuffle');
+      b.lastChild.textContent = '⤨';
+      b.title = tr('song.shuffleTip', null, 'A different song every level');
+      continue;
+    }
     b.firstChild.textContent = I18N ? I18N.song(s) : s.name;
     b.lastChild.textContent = s.ru;
     b.title = tr('song.oneTip', null, 'Play this song');
@@ -275,7 +287,7 @@ function hoverSong(id){
   songTimer = setTimeout(() => { const a = A(); if (a && visible) a.auditionSong(id); }, id ? 140 : 260);
 }
 function paintSongs(){
-  const a = A(), sel = a ? a.state().songSel : 'korobeiniki';
+  const a = A(), sel = a ? a.state().songSel : 'shuffle';
   for (const b of chips) b.classList[b.dataset.id === sel ? 'add' : 'remove']('sel');
 }
 
@@ -353,7 +365,7 @@ for (const b of root.querySelectorAll('[data-fx]')) b.addEventListener('click', 
   const a = A(); if (a) a.sfx('ui');
 });
 for (const b of root.querySelectorAll('[data-vis]')) b.addEventListener('click', () => {
-  const g = G(); if (g){ g.setVisuals(b.dataset.vis); paintSettings(); }
+  const g = G(); if (g){ g.setVisuals(b.dataset.vis); sprites = {}; wordStill = false; paintSettings(); }
   const a = A(); if (a) a.sfx('ui');
 });
 $('tShake').addEventListener('click', () => {

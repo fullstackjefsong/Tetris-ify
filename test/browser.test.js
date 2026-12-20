@@ -66,7 +66,11 @@ const inkOf = (page, sel) => page.evaluate(sel => {
   await page.mouse.move(5, 5);
   await page.waitForTimeout(500);
   ok('leaving the card returns to the title theme', await page.evaluate(() => window.TetrisifyAudio.state().style) === 'tundra');
-  ok('the song row lists all 5 songs (no Mix entry)', await page.locator('.t-song').count() === 5);
+  ok('the song row starts with Shuffle, selected by default, then all 5 songs', await page.evaluate(() => {
+    const ids = [...document.querySelectorAll('.t-song')].map(b => b.dataset.id);
+    return ids.length === 6 && ids[0] === 'shuffle' && document.querySelector('.t-song.sel').dataset.id === 'shuffle' &&
+      window.TetrisifyAudio.state().songSel === 'shuffle' && document.getElementById('songSelect').options[0].value === 'shuffle';
+  }));
   await page.hover('.t-song[data-id="volga"]');
   await page.waitForTimeout(500);
   ok('hovering a song chip auditions that song in the title remix', await page.evaluate(() => {
@@ -79,7 +83,8 @@ const inkOf = (page, sel) => page.evaluate(sel => {
     return s.songSel === 'kalinka' && s.song === 'kalinka' && localStorage.getItem('tetrisify-song') === 'kalinka' &&
       document.querySelector('.t-song.sel').dataset.id === 'kalinka' && document.getElementById('songSelect').value === 'kalinka';
   }));
-  await page.click('.t-song[data-id="korobeiniki"]');
+  await page.click('.t-song[data-id="shuffle"]');
+  ok('picking Shuffle saves it', await page.evaluate(() => localStorage.getItem('tetrisify-song')) === 'shuffle');
   await page.click('#tSettingsBtn');
   await page.click('[data-fx="subtle"]');
   ok('the effects setting is saved', await page.evaluate(() => localStorage.getItem('tetrisify-fx')) === 'subtle');
@@ -93,7 +98,17 @@ const inkOf = (page, sel) => page.evaluate(sel => {
   ok('classic visuals turn the backdrop off and are saved', await page.evaluate(() =>
     !document.documentElement.classList.contains('psy') && localStorage.getItem('tetrisify-visuals') === 'classic' &&
     getComputedStyle(document.getElementById('psy')).display === 'none'));
+  await page.click('[data-vis="soviet"]');
+  ok('Soviet retro draws Red Square, re-enamels the pieces and is saved', await page.evaluate(() => {
+    const h = document.documentElement.classList, G = window.TetrisifyGame;
+    return h.contains('soviet') && !h.contains('psy') && localStorage.getItem('tetrisify-visuals') === 'soviet' &&
+      getComputedStyle(document.getElementById('ussr')).display === 'block' &&
+      getComputedStyle(document.getElementById('psy')).display === 'none' && G.colors.I[0] === '#e0312b';
+  }));
   await page.click('[data-vis="psy"]');
+  ok('switching back to psychedelic restores the normal palette', await page.evaluate(() =>
+    !document.documentElement.classList.contains('soviet') && window.TetrisifyGame.colors.I[0] === '#22d3ee' &&
+    document.querySelectorAll('[data-vis]').length === 3));
   ok('the UI defaults to English', await page.evaluate(() =>
     document.documentElement.lang === 'en' && document.querySelector('#tPlay span').textContent === 'PLAY'));
   await page.click('.t-lang [data-lang="zh"]');
@@ -117,7 +132,7 @@ const inkOf = (page, sel) => page.evaluate(sel => {
     JSON.stringify(zh));
   ok('song names are translated on the title chips and in the sidebar list',
     zh.song === '伏尔加船夫曲' && zh.songOpt.includes('黑眼睛') && zh.songOpt.includes('三套车') &&
-    zh.lvl.includes('随机换歌 + 风格'), JSON.stringify(zh));
+    zh.lvl === '每关换曲|保持当前曲目' && zh.songOpt.startsWith('随机'), JSON.stringify(zh));
   await page.click('#tSettings [data-lang="en"]');
   ok('the Settings language switch returns to English', await page.evaluate(() =>
     document.documentElement.lang === 'en' && localStorage.getItem('tetrisify-lang') === 'en' &&
@@ -263,22 +278,26 @@ const inkOf = (page, sel) => page.evaluate(sel => {
     const A = window.TetrisifyAudio, sel = document.getElementById('levelTrackBehavior');
     const pickMode = m => { sel.value = m; sel.dispatchEvent(new Event('change')); };
     const opts = [...sel.options].map(o => o.value).join(',');
-    A.setSource('chain'); A.setSong('kalinka'); pickMode('shuffle');
+    A.setSource('chain'); A.setSong('shuffle'); pickMode('every');
     A.gameStart();
     const seen = [], styles = [];
     for (let l = 1; l <= 5; l++){ A.levelUp(l); seen.push(A.state().song); styles.push(A.state().style); }
-    const saved = localStorage.getItem('tetrisify-level-mode');
-    pickMode('every'); A.levelUp(6);
-    const cycled = A.state().song;
-    A.setSong('korobeiniki');
-    return { opts, seen, styles, saved, cycled, songOpts: [...document.querySelectorAll('#songSelect option')].map(o => o.value) };
+    const saved = localStorage.getItem('tetrisify-song');
+    pickMode('off'); A.levelUp(6);
+    const stayed = A.state().song === seen[4];
+    A.setSong('kalinka'); pickMode('every'); A.levelUp(7); const fixed = A.state().song;
+    A.setSong('shuffle'); const kept = A.state().song;
+    return { opts, seen, styles, saved, stayed, fixed, kept, songOpts: [...document.querySelectorAll('#songSelect option')].map(o => o.value) };
   });
-  ok('On level-up offers Cycle styles, Shuffle songs + styles and Stay on this track', mix.opts === 'every,shuffle,off', mix.opts);
-  ok('Shuffle songs + styles starts on the chosen song, then changes song and style every level',
-    mix.seen[0] === 'kalinka' && new Set(mix.seen).size === 5 && mix.styles.every((s, i) => !i || s !== mix.styles[i - 1]) &&
+  ok('On level-up offers New track every level and Stay on this track', mix.opts === 'every,off', mix.opts);
+  ok('Shuffle plays a different song every level, with Auto remix cycling styles in order',
+    new Set(mix.seen).size === 5 && mix.styles.every((s, i) => !i || s !== mix.styles[i - 1]) &&
     mix.saved === 'shuffle', JSON.stringify(mix));
-  ok('Cycle styles goes back to the chosen song', mix.cycled === 'kalinka', JSON.stringify(mix));
-  ok('the song list holds only songs', mix.songOpts.length === 5 && !mix.songOpts.includes('mix'), JSON.stringify(mix));
+  ok('Stay on this track holds the shuffled song', mix.stayed, JSON.stringify(mix));
+  ok('a picked song stays put across levels', mix.fixed === 'kalinka', JSON.stringify(mix));
+  ok('turning Shuffle on mid-run keeps the playing song', mix.kept === 'kalinka', JSON.stringify(mix));
+  ok('the song list is Shuffle then the 5 songs', mix.songOpts.length === 6 && mix.songOpts[0] === 'shuffle', JSON.stringify(mix));
+  await page.evaluate(() => window.TetrisifyAudio.setSong('korobeiniki'));
   ok('the now-playing line names the song', (await page.textContent('#musicGenre')).startsWith('Korobeiniki ·'),
     await page.textContent('#musicGenre'));
   const songLevels = await page.evaluate(async () => {

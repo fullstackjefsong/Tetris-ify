@@ -23,11 +23,11 @@ Five public-domain Russian classics, all arranged in A minor so any song plays i
 | Volga Boatmen | Эй, ухнем! | From Balakirev's 1866 collection |
 | Troika | Вот мчится тройка почтовая | Folk song, c. 1901 (三套车 in Chinese), from the a-pesni.org score |
 
-Pick the song from the title-screen chips or the Remix panel's **Song** list. **On level-up**
-decides what changes each level: **Cycle styles (current song)**, **Shuffle songs + styles**
-(a new song and a new style every level, in a fresh random order each run), or
-**Stay on this track**. A new song is one data entry in `audio.js` and automatically gets
-every remix style, so the picker never grows a longer list of combinations.
+Pick the song from the title-screen chips or the Remix panel's **Song** list. **Shuffle** comes
+first and is the default: every level plays a different song, in a fresh random order each run, just
+as **Auto remix** gives every level a new style. **On level-up** is either **New track every level**
+or **Stay on this track**. A new song is one data entry in `audio.js` and automatically gets
+every remix style and a chip after Shuffle, so the picker never grows a longer list of combinations.
 
 ## The remix chain
 
@@ -51,13 +51,13 @@ presence and spectral tilt and write listenable WAVs to `audition\`; `--quick` s
 and `--song=kalinka` (or any song id) audits a different song.
 The chain repeats after level 9,
 and the tempo rises slightly with each level. The Remix panel
-can loop a single style, shuffle songs and styles, stay on one track, or turn music
+can shuffle songs, loop a single style, stay on one track, or turn music
 off. Music and effects have separate volume controls, and the mix ducks briefly under big moments
 such as hard drops and Tetrises.
 
 ## Install
 
-Download `Tetris-ify-Setup-1.6.1.exe` (Windows ARM64) from
+Download `Tetris-ify-Setup-1.7.0.exe` (Windows ARM64) from
 [Releases](https://github.com/fullstackjefsong/Tetris-ify/releases/latest), or build it yourself
 into `dist\` with `npm run dist`. The installer adds Start-menu and desktop shortcuts.
 It is not code-signed, so on first run Windows SmartScreen will show a warning: choose
@@ -120,11 +120,18 @@ The interface is available in English (default) and Simplified Chinese (简体�
 
 ## Visuals
 
-**Settings → Visuals** switches between **Psychedelic** (the default) and **Classic**. Psychedelic mode puts a
+**Settings → Visuals** switches between **Psychedelic** (the default), **Soviet retro** and **Classic**. Psychedelic mode puts a
 liquid light show behind the game: warped oil-film colors that take on the current remix's palette,
 brighten on the beat, and flare on line clears. Blocks get an iridescent sheen, the skyline turns
 rainbow, and a Tetris spins the board through the color wheel. The well stays dark so pieces are
 always easy to read. With reduced motion turned on in Windows, it defaults to Classic.
+
+**Soviet retro** sets the game on Red Square at night: the Historical Museum, the Kremlin wall,
+Lenin's Mausoleum, the Senate flying the red flag, Spasskaya Tower with its ruby star and a clock
+that keeps real time, and St. Basil's onion domes, under constructivist rays that pulse with the
+beat. Big clears fire a salute. The well becomes the green-phosphor screen of the Электроника-60
+that Tetris was written on in 1984 (the ghost piece is drawn in its original `[]` characters), the
+side flanks show a terminal readout, and the pieces turn to red, gold, cream and steel enamel.
 
 ## Development
 
@@ -143,6 +150,7 @@ npm run dist           # build the Windows installer into dist\
 | `index.html` | Game logic, rendering, input, and layout |
 | `i18n.js` | Interface text in English and Simplified Chinese |
 | `psy.js` | Psychedelic WebGL backdrop (liquid light show) |
+| `soviet.js` | Soviet retro backdrop (Red Square at night) |
 | `fx.js` | Gameplay effects layer (particles, sweeps, shake, combo heat, beat glow) |
 | `title.js` / `title.css` | Title screen |
 | `assets/` | SONG Labs logo |
