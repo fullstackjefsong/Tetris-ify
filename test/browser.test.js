@@ -1,9 +1,13 @@
 // Drives the real page in Chromium: checks it renders, plays a scripted game,
 // verifies the HUD reacts, and captures desktop + phone screenshots.
 const { chromium } = require('playwright');
+const os = require('os');
 const path = require('path');
+const { pathToFileURL } = require('url');
 
 const URL = 'file://' + path.join(__dirname, '..', 'index.html');
+const desktopShot = path.join(os.tmpdir(), 'tetris-ify-shot-desktop.png');
+const phoneShot = path.join(os.tmpdir(), 'tetris-ify-shot-phone.png');
 
 let pass = 0, fail = 0;
 const ok = (n, c, extra = '') => {
@@ -25,7 +29,7 @@ const inkOf = (page, sel) => page.evaluate(sel => {
 }, sel);
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
 
   /* ---------------------------- desktop ---------------------------- */
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
@@ -36,18 +40,48 @@ const inkOf = (page, sel) => page.evaluate(sel => {
   await page.goto(URL);
   await page.waitForTimeout(500);
 
-  section('Page loads');
+  section('Title screen');
   ok('no javascript errors on load', errors.length === 0, errors.join(' | '));
-  ok('title overlay is shown', await page.locator('#overlay.show').isVisible());
+  ok('the title screen is shown on launch', await page.locator('#title').isVisible() &&
+    await page.evaluate(() => !document.getElementById('title').classList.contains('hide')));
+  ok('the SONG Labs logo loads', await page.evaluate(() => {
+    const i = document.getElementById('tLogo'); return i.complete && i.naturalWidth >= 256; }));
+  ok('the intro starts with the logo centered', await page.evaluate(() =>
+    document.getElementById('title').classList.contains('intro')));
+  await page.waitForTimeout(2900);
+  ok('the intro settles into the menu by itself', await page.evaluate(() =>
+    document.getElementById('title').classList.contains('ready')));
+  ok('the block wordmark is drawn', (await inkOf(page, '#tWord')) > 0.15, 'ink=' + (await inkOf(page, '#tWord')));
+  const logoBox = await page.locator('#tLogo').boundingBox();
+  ok('the logo docks to the top-left corner', logoBox.x < 80 && logoBox.y < 80 && logoBox.width < 120,
+    JSON.stringify(logoBox));
+  ok('seven soundtrack cards are listed (auto + 6 remixes)', await page.locator('.t-card').count() === 7);
+  await page.waitForTimeout(1300);
+  ok('the typewriter subtitle finishes', (await page.textContent('#tSub')) === 'Stack the blocks. Remix the classic.');
+  await page.hover('.t-card[data-id="chip"]');
+  await page.waitForTimeout(500);
+  ok('hovering a remix card auditions it', await page.evaluate(() => window.TetrisifyAudio.state().style) === 'chip');
+  await page.mouse.move(5, 5);
+  await page.waitForTimeout(500);
+  ok('leaving the card returns to the title theme', await page.evaluate(() => window.TetrisifyAudio.state().style) === 'tundra');
+  await page.click('#tSettingsBtn');
+  await page.click('[data-fx="subtle"]');
+  ok('the effects setting is saved', await page.evaluate(() => localStorage.getItem('tetrisify-fx')) === 'subtle');
+  await page.click('[data-fx="full"]');
+  await page.click('#tShake'); await page.click('#tShake');
+  ok('the shake toggle round-trips', await page.evaluate(() => localStorage.getItem('tetrisify-shake')) === '1');
   ok('board canvas has real pixels', await page.evaluate(() =>
     document.getElementById('board').width > 200));
   ok('next preview is drawn', (await inkOf(page, '#next')) > 0.02,
     'ink=' + (await inkOf(page, '#next')));
+  ok('no errors on the title screen', errors.length === 0, errors.join(' | '));
 
   section('Starting a game');
-  await page.click('#ovBtn');
-  await page.waitForTimeout(300);
-  ok('overlay hides on play', !(await page.evaluate(() =>
+  await page.click('#tPlay');
+  await page.waitForTimeout(600);
+  ok('the title hides on play', await page.evaluate(() =>
+    document.getElementById('title').classList.contains('hide')));
+  ok('the game starts straight away', !(await page.evaluate(() =>
     document.getElementById('overlay').classList.contains('show'))));
   const inkStart = await inkOf(page, '#board');
   ok('a piece is visible on the board', inkStart > 0.005, 'ink=' + inkStart);
@@ -110,6 +144,8 @@ const inkOf = (page, sel) => page.evaluate(sel => {
   await page.waitForTimeout(200);
   ok('a key pressed after a moment does restart', !(await isOver()));
   ok('the score resets on restart', (await page.textContent('#score')) === '0');
+  ok('the last run is remembered for the title screen', await page.evaluate(() =>
+    JSON.parse(localStorage.getItem('tetrisify-last') || 'null')?.score > 0));
 
   section('Best score is remembered');
   ok('best score was recorded', parseInt((await page.textContent('#best')).replace(/,/g, '')) > 0,
@@ -125,11 +161,93 @@ const inkOf = (page, sel) => page.evaluate(sel => {
   ok('P resumes the game', await page.evaluate(() =>
     !document.getElementById('overlay').classList.contains('show')));
 
+  section('Back to the title');
+  await page.keyboard.press('p');
+  await page.waitForTimeout(150);
+  ok('the pause screen offers "Title screen"', await page.locator('#ovBtn3').isVisible());
+  await page.click('#ovBtn3');
+  await page.waitForTimeout(400);
+  ok('it returns to the title menu', await page.evaluate(() => {
+    const t = document.getElementById('title'); return !t.classList.contains('hide') && t.classList.contains('ready'); }));
+  ok('the title shows the last run', /Last run/.test(await page.textContent('#tLast')));
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(500);
+  ok('Enter on the title starts a new game', await page.evaluate(() =>
+    document.getElementById('title').classList.contains('hide') &&
+    !document.getElementById('overlay').classList.contains('show')));
+  ok('the new game starts from zero', (await page.textContent('#score')) === '0');
+
+  section('Audio engine');
+  const aud = await page.evaluate(() => {
+    const A = window.TetrisifyAudio;
+    return A ? { s: A.state(), opts: document.querySelectorAll('#trackSelect option').length } : null;
+  });
+  ok('the audio engine is loaded', !!aud);
+  ok('the remix dropdown is populated', aud && aud.opts >= 7, JSON.stringify(aud));
+  const before = await page.evaluate(() => window.TetrisifyAudio.state());
+  await page.evaluate(() => window.TetrisifyAudio.levelUp(2));
+  await page.waitForTimeout(300);
+  const after = await page.evaluate(() => window.TetrisifyAudio.state());
+  ok('a level-up switches to a new remix', JSON.stringify(before) !== JSON.stringify(after),
+    JSON.stringify(before) + ' → ' + JSON.stringify(after));
+  ok('the now-playing label updates', (await page.textContent('#musicTrack')).trim().length > 0);
+
+  const levels = await page.evaluate(async () => {
+    const A = window.TetrisifyAudio, out = {};
+    for (const id of ['folk', 'lofi', 'neon', 'chip', 'tundra', 'hyper']) out[id] = await A.renderOffline(id, 6);
+    for (const k of ['move', 'rot', 'lock', 'drop', 'hold', 'clear', 'tetris', 'tspin', 'level', 'start', 'intro', 'perfect', 'over', 'pause', 'ui'])
+      out[k] = await A.renderOffline(k, 2.5);
+    return out;
+  });
+  console.log('    ' + Object.entries(levels).map(([k, v]) =>
+    `${k}:${v.peak.toFixed(2)}/${(20 * Math.log10(v.rms + 1e-9)).toFixed(1)}dB`).join('  '));
+  for (const [k, v] of Object.entries(levels)) {
+    ok(`"${k}" is audible and does not clip`, v.peak > 0.01 && v.peak < 1, JSON.stringify(v));
+  }
+  const styleDb = ['folk', 'lofi', 'neon', 'chip', 'tundra', 'hyper'].map(id => 20 * Math.log10(levels[id].rms));
+  ok('remixes are loudness-matched within 3 dB', Math.max(...styleDb) - Math.min(...styleDb) < 3,
+    styleDb.map(d => d.toFixed(1)).join(', '));
+  const audit = await require('./audition').run({ quick: true });
+  ok('every remix and effect passes the warm/gentle listening limits (sharpness, presence, tilt, clicks, buzz)',
+    audit.problems.length === 0, audit.problems.join(' | '));
+  ok('no errors from the audio engine', errors.length === 0, errors.join(' | '));
+
   section('Layout');
   const box = await page.locator('.game').boundingBox();
   ok('everything fits the window height', box.height <= 900, 'height=' + Math.round(box.height));
   ok('nothing overflows horizontally', await page.evaluate(() =>
     document.documentElement.scrollWidth <= window.innerWidth + 1));
+  const sizes = [];
+  for (const [w, h] of [[1920, 1080], [900, 640], [1280, 900], [2560, 1080]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForTimeout(160);
+    sizes.push(await page.evaluate(() => {
+      const b = document.getElementById('board').getBoundingClientRect();
+      const st = document.querySelector('.board-wrap').getBoundingClientRect();
+      const sides = [...document.querySelectorAll('.side')].map(s => s.getBoundingClientRect());
+      return { w: innerWidth, h: innerHeight, bw: b.width, bh: b.height, bcx: b.left + b.width / 2,
+               stL: st.left, stR: st.right, stW: st.width, stH: st.height, stCx: st.left + st.width / 2,
+               leftEdge: sides[0].right, rightEdge: sides[1].left,
+               sideMax: Math.max(...sides.map(s => s.width)), sideBottom: Math.max(...sides.map(s => s.bottom)),
+               sw: document.documentElement.scrollWidth };
+    }));
+  }
+  ok('the board fills the window height at every size', sizes.every(s => s.bh >= s.h - 60),
+    sizes.map(s => `${s.w}x${s.h}:${Math.round(s.bh)}`).join(' '));
+  ok('the center stage spans the whole gap between the side bars', sizes.every(s =>
+    s.stL - s.leftEdge < 40 && s.rightEdge - s.stR < 40 && s.stH >= s.h - 20),
+    sizes.map(s => `${s.w}:${Math.round(s.leftEdge)}|${Math.round(s.stL)}-${Math.round(s.stR)}|${Math.round(s.rightEdge)}`).join(' '));
+  ok('the center column is wider than either side bar', sizes.every(s => s.stW > s.sideMax && s.bw > s.sideMax * .9),
+    sizes.map(s => `${Math.round(s.stW)}>${Math.round(s.sideMax)}`).join(' '));
+  ok('the well sits in the middle of the stage', sizes.every(s => Math.abs(s.bcx - s.stCx) < 2));
+  ok('side bars scale with the window and stay on screen', sizes[0].sideMax > sizes[1].sideMax &&
+    sizes.every(s => s.sideBottom <= s.h && s.sw <= s.w + 1), JSON.stringify(sizes));
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.waitForTimeout(600);
+  ok('the stage flanks are drawn on a wide screen', (await inkOf(page, '#stage')) > 0.002,
+    'ink=' + (await inkOf(page, '#stage')));
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.waitForTimeout(160);
 
   // screenshot mid-game
   await page.waitForTimeout(150);
@@ -139,8 +257,8 @@ const inkOf = (page, sel) => page.evaluate(sel => {
     await page.waitForTimeout(50);
   }
   await page.waitForTimeout(200);
-  await page.screenshot({ path: __dirname + '/../screenshots/desktop.png' });
-  console.log('\n  saved shot-desktop.png');
+  await page.screenshot({ path: desktopShot });
+  console.log('\n  saved ' + desktopShot);
 
   /* ---------------------------- phone ---------------------------- */
   const phone = await browser.newPage({
@@ -163,8 +281,10 @@ const inkOf = (page, sel) => page.evaluate(sel => {
   ok('the whole game fits on screen without scrolling', noScroll,
     await phone.evaluate(() => `${document.documentElement.scrollWidth}x${document.documentElement.scrollHeight} vs ${innerWidth}x${innerHeight}`));
 
-  await phone.click('#ovBtn');
-  await phone.waitForTimeout(300);
+  await phone.keyboard.press('Enter');      // skip the intro
+  await phone.waitForTimeout(200);
+  await phone.tap('#tPlay');
+  await phone.waitForTimeout(500);
   for (const act of ['left', 'rotcw', 'right', 'hard', 'hard', 'hold', 'hard']) {
     await phone.tap(`.touch button[data-act="${act}"]`);
     await phone.waitForTimeout(120);
@@ -181,8 +301,8 @@ const inkOf = (page, sel) => page.evaluate(sel => {
     await phone.waitForTimeout(60);
   }
   await phone.waitForTimeout(200);
-  await phone.screenshot({ path: __dirname + '/../screenshots/phone.png' });
-  console.log('  saved shot-phone.png');
+  await phone.screenshot({ path: phoneShot });
+  console.log('  saved ' + phoneShot);
 
   /* ------------- line clears through the real animation loop -------------
      The page is a closed IIFE, so load an instrumented copy that exposes its
@@ -191,19 +311,23 @@ const inkOf = (page, sel) => page.evaluate(sel => {
   const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
   const hooked = html.replace(/\}\)\(\);\s*<\/script>/,
     `window.__x = { setGrid: g => { grid = g }, setPiece: p => { piece = p },
-                    setState: s => { state = s }, hardDrop, makePiece, rotateM,
-                    get: () => ({ lines, score, level, clearing, grid, state }) };
+                    setState: s => { state = s }, setLines: n => { lines = n }, hardDrop, makePiece, rotateM,
+                    get: () => ({ lines, score, level, clearing, grid, state, combo }) };
      })();</script>`);
   if (hooked === html) throw new Error('failed to instrument the page');
-  fs.writeFileSync('/tmp/tetris-hooked.html', hooked);
+  const hookedPath = path.join(__dirname, '..', '.hooked-test.html');
+  fs.writeFileSync(hookedPath, hooked);
 
   const lab = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  await page.close(); await phone.close();   // keep the lab's rAF loop unthrottled
   const lerr = [];
   lab.on('pageerror', e => lerr.push(String(e)));
-  await lab.goto('file:///tmp/tetris-hooked.html');
+  await lab.goto(pathToFileURL(hookedPath).href);
   await lab.waitForTimeout(300);
-  await lab.click('#ovBtn');
+  await lab.keyboard.press('Enter');        // skip the intro
   await lab.waitForTimeout(200);
+  await lab.click('#tPlay');
+  await lab.waitForTimeout(400);
 
   section('Line clear animation (live rAF loop)');
   const setup = await lab.evaluate(() => {
@@ -225,20 +349,54 @@ const inkOf = (page, sel) => page.evaluate(sel => {
 
   const midInk = await inkOf(lab, '#board');
   ok('the clearing rows are still painted mid-animation', midInk > 0.1, 'ink=' + midInk);
+  const fxInk = await inkOf(lab, '#fx');
+  ok('the effects layer lights up during a Tetris', fxInk > 0.003, 'ink=' + fxInk);
 
   await lab.waitForTimeout(500);            // let the real loop finish the clear
   const done = await lab.evaluate(() => __x.get());
   ok('the animation completes on its own', done.clearing === null);
   ok('the HUD shows 4 lines', await lab.textContent('#lines') === '4',
     'lines=' + await lab.textContent('#lines'));
-  ok('the score reflects a tetris', done.score >= 800, 'score=' + done.score);
+  ok('an all-clear Tetris scores the perfect-clear bonus', done.score >= 2800, 'score=' + done.score);
+  const banner = await lab.waitForFunction(() => document.getElementById('toast').textContent === 'PERFECT CLEAR',
+    null, { timeout: 2000 }).then(() => true, () => false);
+  ok('a PERFECT CLEAR banner appears', banner);
+  await lab.waitForFunction(s => document.getElementById('score').textContent === s,
+    done.score.toLocaleString('en-US'), { timeout: 3000 }).catch(() => {});
+  ok('the HUD score counts up to the real score', await lab.textContent('#score') === done.score.toLocaleString('en-US'),
+    await lab.textContent('#score') + ' vs ' + done.score);
   ok('the board repaints as empty after the clear',
     done.grid.every(r => r.every(c => !c)));
   ok('the grid is still 22 rows tall', done.grid.length === 22, 'height=' + done.grid.length);
   ok('play continues after the clear', done.state === 'playing');
+
+  // a second Tetris straight after: combo + back-to-back badges, and crossing 10 lines levels up
+  await lab.evaluate(() => {
+    const COLS = 10, TOTAL = 22;
+    const g = Array.from({ length: TOTAL }, () => Array(COLS).fill(null));
+    for (let y = TOTAL - 4; y < TOTAL; y++) { g[y] = Array(COLS).fill('L'); g[y][9] = null; }
+    g[TOTAL - 5][0] = 'O';
+    __x.setGrid(g); __x.setLines(8);
+    const p = __x.makePiece('I'); p.m = __x.rotateM(p.m, 1); p.r = 1; p.x = 7;
+    __x.setPiece(p); __x.hardDrop();
+  });
+  await lab.waitForTimeout(600);
+  const fx2 = await lab.evaluate(() => ({
+    combo: document.getElementById('combo').classList.contains('show'),
+    comboN: document.getElementById('comboN').textContent,
+    b2b: document.getElementById('b2b').classList.contains('show'),
+    card: document.getElementById('levelCard').classList.contains('go'),
+    cardName: document.getElementById('lcName').textContent,
+    level: document.getElementById('level').textContent
+  }));
+  ok('the combo counter appears on a second clear in a row', fx2.combo && fx2.comboN === '×2', JSON.stringify(fx2));
+  ok('the back-to-back badge is lit', fx2.b2b, JSON.stringify(fx2));
+  ok('crossing 10 lines shows the level card with the new remix', fx2.card && fx2.level === '2' && fx2.cardName.length > 2,
+    JSON.stringify(fx2));
   ok('no errors during the clear animation', lerr.length === 0, lerr.join(' | '));
 
   await browser.close();
+  fs.unlinkSync(hookedPath);
   console.log(`\n\x1b[1m${pass} passed, ${fail} failed\x1b[0m\n`);
   process.exit(fail ? 1 : 0);
 })();

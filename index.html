@@ -3,9 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Tetris</title>
+<title>Tetris-ify</title>
 <meta name="theme-color" content="#0b0d17">
-<meta name="description" content="A polished, playable Tetris — keyboard or touch.">
+<meta name="description" content="Tetris-ify: stack the blocks, remix the classic.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+<link rel="icon" href="./build/icon.png">
+<link rel="stylesheet" href="./title.css">
 <style>
   :root{
     --bg:#0b0d17;
@@ -34,8 +37,9 @@
     user-select:none;-webkit-user-select:none;
   }
 
-  .game{display:flex;gap:16px;align-items:flex-start;justify-content:center}
-  .side{display:flex;flex-direction:column;gap:12px;width:132px;flex:none}
+  .game{display:flex;gap:calc(16px * var(--ui, 1));align-items:flex-start;justify-content:center;--ui:1;--bz:1}
+  .side{display:flex;flex-direction:column;gap:12px;width:132px;flex:none;zoom:var(--ui)}
+  .music-side{width:218px}
 
   .card{
     background:var(--panel);
@@ -52,6 +56,8 @@
   }
   .stat{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:3px 0}
   .stat + .stat{border-top:1px solid rgba(255,255,255,.05)}
+  .stats-card .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px}
+  .stats-card .stat{border-top:0}
   .stat span{font-size:9.5px;letter-spacing:.11em;text-transform:uppercase;color:var(--muted);font-weight:600}
   .stat b{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
   .stat b.big{font-size:21px}
@@ -65,10 +71,65 @@
     border:1px solid var(--line);
     box-shadow:0 30px 80px -30px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.06);
   }
-  #board{border-radius:9px;background:#080a12}
+  #board{border-radius:9px;background:#080a12;position:relative;z-index:1;will-change:transform}
+  #stage{display:none}
+  #fx{position:absolute;left:8px;top:8px;z-index:2;pointer-events:none}
+
+  /* combo meter + back-to-back badge: beside the well when there's room, inside its top corner when not */
+  .combo,.b2b{position:absolute;z-index:3;pointer-events:none;opacity:0;transition:opacity .25s, transform .25s;text-align:right}
+  .combo{--heat:#6ee7ff;--cs:1;transform-origin:right center;display:flex;flex-direction:column;align-items:flex-end;line-height:1}
+  .combo b{font-size:calc(34px * var(--bz) * var(--cs));font-weight:900;letter-spacing:-.02em;color:var(--heat);
+    text-shadow:0 0 18px var(--heat), 0 2px 10px rgba(0,0,0,.8);font-variant-numeric:tabular-nums;transition:color .3s}
+  .combo span{font-size:calc(9.5px * var(--bz));letter-spacing:.3em;text-transform:uppercase;color:var(--muted);font-weight:800;margin-top:4px}
+  .combo.show{opacity:1}
+  .combo.bump b{animation:bump .32s cubic-bezier(.2,1.6,.4,1)}
+  @keyframes bump{0%{transform:scale(1.45)}100%{transform:scale(1)}}
+  .b2b{font-size:calc(11px * var(--bz));font-weight:900;letter-spacing:.18em;padding:5px 9px 5px 7px;border-radius:999px;
+    color:#fff7ed;background:linear-gradient(92deg,rgba(251,146,60,.28),rgba(236,72,153,.28));
+    border:1px solid rgba(251,146,60,.5);display:flex;align-items:center;gap:6px;box-shadow:0 0 18px rgba(251,146,60,.25)}
+  .b2b i{width:calc(9px * var(--bz));height:calc(12px * var(--bz));background:linear-gradient(180deg,#fde047,#f97316 55%,#ec4899);
+    border-radius:50% 50% 50% 50% / 62% 62% 38% 38%;transform:rotate(-8deg);box-shadow:0 0 10px #f97316}
+  .b2b.show{opacity:1}
+  .b2b.fire{animation:fire .5s ease-out}
+  @keyframes fire{0%{transform:scale(1.35);box-shadow:0 0 36px #f97316}100%{transform:scale(1)}}
+  .combo.inside,.b2b.inside{text-align:left}
+  .combo.inside{align-items:flex-start;transform-origin:left center}
+
+  /* level-up card: the new remix's name slides across the well */
+  .level-card{position:absolute;z-index:3;pointer-events:none;transform:translate(-50%,-50%);opacity:0;
+    --c1:#6ee7ff;--c2:#a78bfa;display:flex;flex-direction:column;align-items:center;gap:calc(3px * var(--bz));
+    padding:calc(12px * var(--bz)) calc(22px * var(--bz));border-radius:calc(14px * var(--bz));white-space:nowrap;
+    background:linear-gradient(135deg,rgba(8,10,20,.82),rgba(8,10,20,.6));border:1px solid rgba(255,255,255,.14);
+    box-shadow:0 0 0 1px rgba(0,0,0,.3), 0 18px 50px -12px rgba(0,0,0,.9), 0 0 40px -8px var(--c1);
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  .level-card span{font-size:calc(10px * var(--bz));letter-spacing:.32em;font-weight:800;color:var(--muted)}
+  .level-card b{font-size:calc(22px * var(--bz));font-weight:900;letter-spacing:-.01em;
+    background:linear-gradient(92deg,var(--c1),var(--c2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .level-card em{font-style:normal;font-size:calc(10px * var(--bz));color:var(--text);opacity:.75}
+  .level-card.go{animation:lcard 2.1s cubic-bezier(.2,.8,.2,1) forwards}
+  @keyframes lcard{
+    0%{opacity:0;transform:translate(10%,-50%) skewX(-8deg)}
+    14%{opacity:1;transform:translate(-50%,-50%) skewX(0)}
+    80%{opacity:1;transform:translate(-50%,-50%)}
+    100%{opacity:0;transform:translate(-110%,-50%) skewX(6deg)}
+  }
+
+  /* desktop: three full-height columns; the center stage takes every pixel the side bars don't */
+  @media (min-width:641px){
+    body{padding:var(--pad, 8px)}
+    .game{width:100%;height:100%;align-items:stretch}
+    .side{align-self:flex-start}
+    .board-col{flex:1 1 0;min-width:0;align-items:stretch}
+    .board-wrap{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;
+      background:
+        radial-gradient(60% 75% at 50% 55%, rgba(110,231,255,.07), transparent 70%),
+        linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.015))}
+    #board{box-shadow:0 0 0 1px rgba(255,255,255,.10), 0 0 60px -10px rgba(110,231,255,.25), 0 24px 70px -20px rgba(0,0,0,.95)}
+    #stage{display:block;position:absolute;left:8px;top:8px;z-index:0;pointer-events:none}
+  }
 
   .overlay{
-    position:absolute;inset:8px;border-radius:9px;
+    position:absolute;inset:8px;border-radius:9px;z-index:4;
     background:rgba(6,8,16,.87);
     backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);
     display:flex;flex-direction:column;align-items:center;justify-content:center;
@@ -76,6 +137,7 @@
     opacity:0;pointer-events:none;transition:opacity .18s ease;
   }
   .overlay.show{opacity:1;pointer-events:auto}
+  .overlay > *{zoom:var(--bz)}
   .overlay h1{
     margin:0;font-size:26px;font-weight:800;letter-spacing:-.01em;
     background:linear-gradient(92deg,var(--accent),var(--accent2));
@@ -115,13 +177,62 @@
   }
   .icon-btn:active{color:var(--text);border-color:rgba(255,255,255,.28)}
 
+  .music-card{display:flex;flex-direction:column;gap:8px}
+  .music-heading{display:flex;justify-content:space-between;align-items:center;gap:6px}
+  .music-heading h2{margin:0}
+  .music-status{color:var(--muted);font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;text-align:right}
+  .eq{display:flex;align-items:flex-end;gap:2px;height:12px;width:17px;flex:none}
+  .eq i{flex:1;height:100%;border-radius:1px;background:var(--accent);transform-origin:bottom;transform:scaleY(.15);opacity:.35;transition:opacity .3s}
+  .eq.live i{opacity:1}
+  .music-detail{display:flex;align-items:center;gap:9px;min-width:0}
+  .music-art{
+    width:42px;height:42px;border-radius:9px;flex:none;display:flex;align-items:center;justify-content:center;
+    color:#fff;font-size:8.5px;font-weight:800;letter-spacing:.06em;text-shadow:0 1px 3px rgba(0,0,0,.45);
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);transition:filter .3s,opacity .3s;
+  }
+  .music-art.off{filter:grayscale(1);opacity:.45}
+  .music-meta{min-width:0}
+  .music-track,.music-artist{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .music-track{font-size:11.5px;font-weight:700}
+  .music-artist{margin-top:3px;color:var(--muted);font-size:9px}
+  .remix-chain{display:flex;gap:4px}
+  .remix-pill{flex:1;height:7px;border:0;border-radius:4px;padding:0;cursor:pointer;opacity:.3;transition:opacity .2s,transform .2s}
+  .remix-pill:hover{opacity:.65}
+  .remix-pill.on{opacity:1;transform:scaleY(1.45);box-shadow:0 0 10px rgba(255,255,255,.25)}
+  .music-select,.music-level-select{
+    width:100%;min-width:0;border:1px solid var(--line);border-radius:8px;background:#121626;color:var(--text);
+    padding:7px 6px;font-family:inherit;font-size:10px;
+  }
+  .music-level-select:disabled{opacity:.45}
+  .music-select:focus,.music-level-select:focus,.music-range:focus{outline:2px solid rgba(110,231,255,.5);outline-offset:1px}
+  .music-range{width:100%;height:4px;accent-color:var(--accent);cursor:pointer}
+  .music-controls{display:flex;align-items:center;justify-content:center;gap:9px}
+  .music-control{
+    width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.045);
+    color:var(--text);font-size:11px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;
+  }
+  .music-control:hover{background:rgba(255,255,255,.09)}
+  .music-control.primary{width:34px;height:34px;border:0;background:linear-gradient(92deg,var(--accent),var(--accent2));color:#08101a;font-size:10px;font-weight:900}
+  .music-volume{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:9px}
+  .music-volume span{width:38px;flex:none}
+  .music-volume .music-range{flex:1}
+  .music-level{display:flex;flex-direction:column;gap:5px}
+  .music-level label,.music-source-label{color:var(--muted);font-size:8px;letter-spacing:.1em;text-transform:uppercase;font-weight:700}
+  .music-hint{margin:0;color:var(--muted);font-size:8.5px;line-height:1.4}
+
   #toast{
-    position:absolute;left:50%;top:26%;transform:translate(-50%,-50%) scale(.9);
-    font-size:16px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;
+    position:absolute;left:50%;top:26%;transform:translate(-50%,-50%) scale(.9);z-index:5;
+    font-size:calc(16px * var(--bz));font-weight:800;letter-spacing:.04em;text-transform:uppercase;
     color:#fff;text-shadow:0 0 22px rgba(110,231,255,.95),0 2px 12px rgba(0,0,0,.85);
     opacity:0;pointer-events:none;white-space:nowrap;
   }
   #toast.pop{animation:pop 1s cubic-bezier(.2,.9,.25,1) forwards}
+  #toast.big{font-size:calc(30px * var(--bz));letter-spacing:.02em;font-weight:900;
+    background:linear-gradient(92deg,#fff,#a5f3fc 40%,#f0abfc);-webkit-background-clip:text;background-clip:text;color:transparent;
+    text-shadow:none;filter:drop-shadow(0 0 16px rgba(110,231,255,.8)) drop-shadow(0 2px 6px rgba(0,0,0,.8))}
+  #toast.big.pop{animation-duration:1.35s}
+  #toast.gold{background:linear-gradient(92deg,#fef3c7,#fde047 45%,#fb923c);-webkit-background-clip:text;background-clip:text;
+    filter:drop-shadow(0 0 18px rgba(253,224,71,.8)) drop-shadow(0 2px 6px rgba(0,0,0,.8))}
   @keyframes pop{
     0%{opacity:0;transform:translate(-50%,-50%) scale(.7)}
     16%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}
@@ -153,7 +264,7 @@
   @media (max-width:640px){
     body{align-items:flex-start;justify-content:center}
     .game{flex-wrap:wrap;gap:8px;width:100%;max-width:440px}
-    .side{display:contents}
+    .side{display:contents;zoom:1}
     .card{padding:8px 9px}
     /* row 1: hold + next, row 2: stats + toolbar — the basis values force the wrap */
     #holdCard{order:1;flex:0 0 84px}
@@ -161,8 +272,16 @@
     .stats-card{order:2;flex:1 1 210px}
     .toolbar{order:3;flex:0 0 118px}
     .board-col{order:4;width:100%}
+    #musicCard{order:3;flex:1 1 100%;padding:7px 9px;gap:6px;display:grid;grid-template-columns:1fr auto;align-items:center}
+    #musicCard > *{grid-column:1 / -1}
+    #musicCard .music-detail{grid-column:1}
+    #musicCard .music-controls{grid-column:2;grid-row:2;gap:4px}
+    .music-art{width:32px;height:32px;font-size:7px}
+    .music-control{width:27px;height:27px}
+    .music-control.primary{width:30px;height:30px}
+    .music-source-label,.music-select,.music-level,.music-volume,.music-hint,.remix-chain{display:none}
     .keys-card{display:none}
-    .overlay h1{font-size:23px}
+    .overlay h1{font-size:18px;white-space:nowrap}
     .overlay p{font-size:12px}
 
     /* stats become one compact strip instead of a stacked list.
@@ -177,6 +296,11 @@
     }
     .stats-card .stat b,.stats-card .stat b.big{font-size:16px;line-height:1.2}
     .stats-card .stat span{font-size:8.5px;letter-spacing:.06em}
+  }
+
+  @media (max-height:700px) and (min-width:641px){
+    .music-card{gap:6px;padding:8px}
+    .music-source-label,.music-hint{display:none}
   }
 
   /* short screens: one row of controls instead of two */
@@ -207,6 +331,7 @@
         <div><kbd>Space</kbd></div><div>Hard drop</div>
         <div><kbd>C</kbd></div><div>Hold</div>
         <div><kbd>P</kbd></div><div>Pause</div>
+        <div><kbd>M</kbd><kbd>N</kbd></div><div>Music · next remix</div>
       </div>
     </div>
     <div class="toolbar">
@@ -218,14 +343,22 @@
   <!-- CENTER -->
   <div class="board-col">
     <div class="board-wrap">
+      <canvas id="stage" aria-hidden="true"></canvas>
       <canvas id="board"></canvas>
+      <canvas id="fx" aria-hidden="true"></canvas>
+      <div class="combo" id="combo" aria-live="polite"><b id="comboN">×2</b><span>Combo</span></div>
+      <div class="b2b" id="b2b"><i aria-hidden="true"></i>B2B</div>
+      <div class="level-card" id="levelCard" aria-live="polite">
+        <span id="lcLevel">LEVEL 2</span><b id="lcName">Dacha Lo-Fi</b><em id="lcGenre">Lo-fi hip-hop remix</em>
+      </div>
       <div id="toast"></div>
       <div class="overlay show" id="overlay">
-        <h1 id="ovTitle">TETRIS</h1>
-        <p id="ovText">Stack the falling blocks, clear full lines, don't let it reach the top.</p>
+        <h1 id="ovTitle">TETRIS-IFY</h1>
+        <p id="ovText">Stack the blocks. Remix the classic. Every level Tetris-ifies the old Russian tune into a new style.</p>
         <div class="score-line" id="ovScore" style="display:none"></div>
         <button class="btn" id="ovBtn">Play</button>
         <button class="btn ghost" id="ovBtn2" style="display:none">Restart</button>
+        <button class="btn ghost" id="ovBtn3" style="display:none">Title screen</button>
       </div>
     </div>
 
@@ -245,7 +378,7 @@
   </div>
 
   <!-- RIGHT -->
-  <div class="side">
+  <div class="side music-side">
     <div class="card stats-card">
       <div class="grid">
         <div class="stat"><span>Score</span><b class="big" id="score">0</b></div>
@@ -258,10 +391,78 @@
       <h2>Next</h2>
       <canvas id="next"></canvas>
     </div>
+    <div class="card music-card" id="musicCard" aria-label="Remix player">
+      <div class="music-heading">
+        <h2>Remix</h2>
+        <span class="music-status" id="musicStatus" aria-live="polite">Title theme</span>
+        <span class="eq" id="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      </div>
+      <div class="music-detail">
+        <div class="music-art off" id="musicArt" aria-hidden="true">CALM</div>
+        <div class="music-meta">
+          <div class="music-track" id="musicTrack">Tundra Bells</div>
+          <div class="music-artist" id="musicGenre">Korobeiniki · Ambient</div>
+        </div>
+      </div>
+      <div class="remix-chain" id="remixChain" aria-label="Remix chain"></div>
+      <div class="music-controls">
+        <button class="music-control" id="musicPrev" type="button" aria-label="Previous remix">⏮</button>
+        <button class="music-control primary" id="musicPlay" type="button" aria-label="Turn music off">❚❚</button>
+        <button class="music-control" id="musicNext" type="button" aria-label="Next remix">⏭</button>
+      </div>
+      <label class="music-source-label" for="trackSelect">Soundtrack</label>
+      <select class="music-select" id="trackSelect" aria-label="Choose the soundtrack"></select>
+      <div class="music-level">
+        <label for="levelTrackBehavior">On level-up</label>
+        <select class="music-level-select" id="levelTrackBehavior">
+          <option value="every">New remix every level</option>
+          <option value="every2">New remix every 2 levels</option>
+          <option value="off">Keep the current remix</option>
+        </select>
+      </div>
+      <label class="music-volume"><span>Music</span><input class="music-range" id="musicVolume" type="range" min="0" max="100" aria-label="Music volume"></label>
+      <label class="music-volume"><span>Effects</span><input class="music-range" id="sfxVolume" type="range" min="0" max="100" aria-label="Sound effects volume"></label>
+      <p class="music-hint">Each level Tetris-ifies the classic into a new style. Your moves play in the song's key.</p>
+    </div>
   </div>
 
 </div>
 
+<div id="title" class="intro" role="dialog" aria-label="Tetris-ify title screen">
+  <canvas id="tBg" aria-hidden="true"></canvas>
+  <div class="t-grain" aria-hidden="true"></div>
+  <div class="t-vignette" aria-hidden="true"></div>
+  <img id="tLogo" src="./assets/songlabs.webp" alt="SONG Labs">
+  <div class="t-brand" aria-hidden="true"><b>SONG LABS</b><span>Original game &amp; music</span></div>
+  <div class="t-center">
+    <div class="t-glow" aria-hidden="true"></div>
+    <div class="t-presents">SONG Labs presents</div>
+    <canvas id="tWord" role="img" aria-label="TETRIS-IFY"></canvas>
+    <div class="t-sub" id="tSub" aria-label="Stack the blocks. Remix the classic."></div>
+    <div class="t-panel">
+      <button id="tPlay" class="t-play" type="button">PLAY<kbd>Enter</kbd></button>
+      <div class="t-label">Soundtrack</div>
+      <div class="t-cards" id="tCards" aria-label="Choose a remix"></div>
+      <div class="t-row">
+        <div class="t-stats"><span>Best<b id="tBest">0</b></span><span id="tLast"></span></div>
+        <button id="tSettingsBtn" class="t-link" type="button" aria-expanded="false">Settings</button>
+      </div>
+      <div class="t-settings" id="tSettings">
+        <span>Visual effects<span class="t-seg">
+          <button type="button" data-fx="full">Full</button><button type="button" data-fx="subtle">Subtle</button><button type="button" data-fx="off">Off</button>
+        </span></span>
+        <span>Screen shake<button type="button" class="t-toggle" id="tShake" aria-pressed="true">On</button></span>
+      </div>
+    </div>
+  </div>
+  <footer class="t-foot">
+    <span><kbd>Enter</kbd>Play</span><span><kbd>← →</kbd>Remix</span><span><kbd>M</kbd>Music</span>
+    <span><kbd>F11</kbd>Fullscreen</span><span class="t-copy">© SONG Labs</span>
+  </footer>
+</div>
+
+<script src="./fx.js"></script>
+<script src="./audio.js"></script>
 <script>
 (() => {
 'use strict';
@@ -316,11 +517,13 @@ const $ = id => document.getElementById(id);
 const boardCv = $('board'), bctx = boardCv.getContext('2d');
 const nextCv  = $('next'),  nctx = nextCv.getContext('2d');
 const holdCv  = $('hold'),  hctx = holdCv.getContext('2d');
+const stageCv = $('stage'), sctx = stageCv.getContext('2d');
+const fxCv    = $('fx');
 
 let CELL = 24, NEXT_COUNT = 5, narrow = false;
 
-function fitCanvas(cv, ctx, w, h){
-  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+function fitCanvas(cv, ctx, w, h, zoom = 1){
+  const dpr = Math.min((window.devicePixelRatio || 1) * zoom, 4);
   cv.style.width = w + 'px'; cv.style.height = h + 'px';
   cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -328,28 +531,191 @@ function fitCanvas(cv, ctx, w, h){
 }
 function cardInner(el){ return Math.max(48, el.clientWidth - 20); }
 
+const SIDES_W = 132 + 218, BOARD_CHROME = 18, PAD = 8;
+let UI = 1;
+
 function layout(){
   narrow = window.innerWidth <= 640;
-  NEXT_COUNT = narrow ? 3 : 5;
+  const W = window.innerWidth, H = window.innerHeight, game = $('game');
 
-  // 1. size the previews first — their widths come from the cards, not the board
-  const previewH = narrow ? (window.innerHeight <= 720 ? 36 : 42) : 74;
-  fitCanvas(holdCv, hctx, cardInner($('holdCard')), previewH);
-  fitCanvas(nextCv, nctx, cardInner($('nextCard')), narrow ? previewH : NEXT_COUNT * 44);
+  if (narrow){
+    UI = 1;
+    game.style.setProperty('--ui', 1);
+    NEXT_COUNT = 3;
+    const previewH = H <= 720 ? 36 : 42;
+    fitCanvas(holdCv, hctx, cardInner($('holdCard')), previewH);
+    fitCanvas(nextCv, nctx, cardInner($('nextCard')), previewH);
+    // measure everything around a probe-sized board so the board gets exactly what's left
+    const PROBE = 10;
+    fitCanvas(boardCv, bctx, COLS * PROBE, ROWS * PROBE);
+    const chrome = game.getBoundingClientRect().height - ROWS * PROBE;
+    CELL = Math.max(12, Math.min(Math.floor(Math.min((W - 34) / COLS, (H - chrome - 20) / ROWS)), 38));
+    fitCanvas(boardCv, bctx, COLS * CELL, ROWS * CELL);
+    game.style.setProperty('--bz', 1);
+    fitFx();
+    draw();
+    return;
+  }
 
-  // 2. shrink the board to a probe size and measure everything around it, so the
-  //    board always gets exactly the height that's actually left over
-  const PROBE = 10;
-  fitCanvas(boardCv, bctx, COLS * PROBE, ROWS * PROBE);
-  const chrome = $('game').getBoundingClientRect().height - ROWS * PROBE;
-  const availH = window.innerHeight - chrome - 20;
-  const availW = narrow ? window.innerWidth - 34 : Math.min(window.innerWidth - 340, 470);
+  // desktop: the board takes the full window height; the side bars scale with the window
+  NEXT_COUNT = H <= 620 ? 4 : 5;
+  CELL = Math.max(12, Math.floor((H - PAD * 2 - BOARD_CHROME) / ROWS));
+  const gaps = ui => 2 * 16 * ui + PAD * 2 + 4;
+  let ui = Math.min(2, Math.max(.75, H / 820));
+  const uiForWidth = cell => (W - gaps(1) - COLS * cell - BOARD_CHROME) / SIDES_W;
+  if (uiForWidth(CELL) < ui) ui = Math.max(.75, uiForWidth(CELL));
+  if (uiForWidth(CELL) < ui) CELL = Math.max(12, Math.floor((W - gaps(ui) - SIDES_W * ui - BOARD_CHROME) / COLS));
 
-  // 3. give the board the biggest square cell that fits
-  CELL = Math.max(12, Math.min(Math.floor(Math.min(availW / COLS, availH / ROWS)), 38));
+  const applyUi = u => {
+    UI = u;
+    game.style.setProperty('--ui', u);
+    fitCanvas(holdCv, hctx, cardInner($('holdCard')), 74, u);
+    fitCanvas(nextCv, nctx, cardInner($('nextCard')), NEXT_COUNT * 34, u);
+  };
+  applyUi(ui);
+  // never let a side bar run taller than the window
+  const tallest = Math.max(...[...document.querySelectorAll('.side')].map(s => s.getBoundingClientRect().height));
+  if (tallest > H - PAD * 2) applyUi(Math.max(.6, ui * (H - PAD * 2) / tallest));
+
   fitCanvas(boardCv, bctx, COLS * CELL, ROWS * CELL);
-
+  game.style.setProperty('--bz', Math.max(.8, Math.min(2.6, CELL / 30)).toFixed(3));
+  const wrap = document.querySelector('.board-wrap');
+  fitCanvas(stageCv, sctx, Math.max(1, wrap.clientWidth - 16), Math.max(1, wrap.clientHeight - 16));
+  fitFx();
   draw();
+  drawStage(performance.now(), true);
+}
+
+// the fx layer covers the stage (or just the well on phones); it needs to know where the well sits
+function fitFx(){
+  const wrap = document.querySelector('.board-wrap');
+  if (!fxCv || !fxCv.getContext || !wrap) return;
+  const w = Math.max(1, wrap.clientWidth - 16), h = Math.max(1, wrap.clientHeight - 16);
+  fitCanvas(fxCv, fxCv.getContext('2d'), w, h);
+  const wr = wrap.getBoundingClientRect(), br = boardCv.getBoundingClientRect();
+  const bx = br.left - wr.left - (wrap.clientLeft || 0) - 8, by = br.top - wr.top - (wrap.clientTop || 0) - 8;
+  fx.resize(w, h, bx, by, CELL);
+  // combo + B2B: beside the well if the flank is wide enough, else tucked inside its top-left corner
+  const bz = narrow ? 1 : Math.max(.8, Math.min(2.6, CELL / 30)), side = bx >= 120 * bz;
+  const combo = $('combo'), b2b = $('b2b'), lc = $('levelCard');
+  for (const el of [combo, b2b]){
+    el.classList[side ? 'remove' : 'add']('inside');
+    el.style.left = side ? '' : (bx + 8 + 10) + 'px';
+    el.style.right = side ? (w - bx + 8 + 14) + 'px' : '';
+  }
+  combo.style.top = (by + 8 + ROWS * CELL * (side ? .3 : .06)) + 'px';
+  b2b.style.top = (by + 8 + ROWS * CELL * (side ? .3 : .06) + 70 * bz * (side ? 1 : .8)) + 'px';
+  lc.style.left = (bx + 8 + COLS * CELL / 2) + 'px';
+  lc.style.top = (by + 8 + ROWS * CELL * .4) + 'px';
+}
+
+/* ============================ stage ============================ */
+// The center column around the well: a skyline of block columns that breathes with the music.
+const STAGE_COLS = [];
+const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+let stageLast = 0;
+function drawStage(ts, force){
+  if (narrow || !stageCv._w) return;
+  if (!force && ts - stageLast < 33) return;          // ~30 fps is plenty for ambient motion
+  const dt = Math.min(200, ts - stageLast); stageLast = ts;
+  const W = stageCv._w, H = stageCv._h, bw = COLS * CELL, s = CELL;
+  const flank = (W - bw) / 2 - s;                       // space between the well and the stage edge
+  const per = Math.max(0, Math.floor(flank / s));
+  sctx.clearRect(0, 0, W, H);
+  if (per < 1) return;
+  const vis = window.TetrisifyAudio && window.TetrisifyAudio.visual();
+  const rows = Math.floor(H / s), need = per * 2;
+  while (STAGE_COLS.length < need) STAGE_COLS.push(0);
+  const colors = vis ? vis.colors : ['#6ee7ff', '#a78bfa'];
+  const k = 1 - Math.exp(-dt / 260);                   // slow smoothing: no jitter, no flashing
+  for (let i = 0; i < need; i++){
+    const d = i < per ? per - 1 - i : i - per;          // distance from the well: low bands sit closest
+    let target;
+    if (vis){
+      const lo = 1 + Math.floor(d * 14 / per), hi = lo + Math.max(1, Math.floor(14 / per));
+      let v = 0; for (let b = lo; b < hi && b < 32; b++) v = Math.max(v, vis.bins[b]);
+      target = (v / 255) * .4 * (1 - d / (per * 1.6));
+    } else target = reduceMotion ? .08 : .06 + .03 * Math.sin(ts / 1400 + i * .9);
+    if (reduceMotion && vis) target = .12;
+    if (danger) target *= .45;
+    STAGE_COLS[i] += (target - STAGE_COLS[i]) * k;
+  }
+  const x0L = (W - bw) / 2 - s - per * s, x0R = (W + bw) / 2 + s;
+  for (let i = 0; i < need; i++){
+    const x = i < per ? x0L + i * s : x0R + (i - per) * s;
+    const h = Math.round(STAGE_COLS[i] * rows);
+    for (let r = 0; r < h; r++){
+      const y = H - (r + 1) * s, fade = .03 + .09 * (1 - r / rows);
+      sctx.globalAlpha = fade;
+      sctx.fillStyle = r % 2 ? colors[1] : colors[0];
+      roundRect(sctx, x + 2, y + 2, s - 4, s - 4, s * .18); sctx.fill();
+    }
+  }
+  sctx.globalAlpha = 1;
+}
+
+/* ============================ flair ============================ */
+// stub when fx.js is missing (headless tests): every call is a no-op that reports "no shake"
+const NOFX = new Proxy({}, { get: () => () => ({ x: 0, y: 0 }) });
+const fx = window.TetrisifyFX && fxCv && fxCv.getContext ? window.TetrisifyFX(fxCv, COLORS) : NOFX;
+const FX_MODES = ['full', 'subtle', 'off'];
+let fxMode = localStorage.getItem('tetrisify-fx');
+if (!FX_MODES.includes(fxMode)) fxMode = reduceMotion ? 'subtle' : 'full';
+let shakeOn = localStorage.getItem('tetrisify-shake') !== '0';
+fx.setMode(fxMode); fx.setShake(shakeOn && !reduceMotion);
+
+let danger = false, shakeY = 0, titleUp = true, paletteT = 0, paletteId = null;
+const easeBack = p => { const c = 1.25, q = p - 1; return 1 + (c + 1) * q * q * q + c * q * q; };
+let settle = null;                          // rows above a clear drop into place with a small bounce
+
+function setDanger(on){
+  if (on === danger) return;
+  danger = on; fx.setDanger(on);
+  if (audio() && audio().danger) audio().danger(on);
+}
+function fxFrame(dt){
+  if (titleUp) return;
+  dt = Math.max(0, dt);
+  const A = audio(), b = A && A.beat ? A.beat() : null;
+  if ((paletteT -= dt) <= 0 && A){
+    paletteT = 250;
+    const id = A.state().style;
+    if (id !== paletteId){ paletteId = id; const s = A.styles.find(x => x.id === id); if (s) fx.setPalette(s.colors); }
+  }
+  const off = fx.frame(dt, b ? b.phase : null);
+  if (off.y !== shakeY){ shakeY = off.y; boardCv.style.transform = shakeY ? `translateY(${shakeY.toFixed(2)}px)` : ''; }
+}
+const pieceCells = p => {
+  const out = [];
+  for (let y = 0; y < p.m.length; y++) for (let x = 0; x < p.m.length; x++)
+    if (p.m[y][x]) out.push([p.x + x, p.y + y - HIDDEN]);
+  return out;
+};
+const HEAT_CSS = ['#6ee7ff', '#fde047', '#fb923c', '#ec4899'];
+function paintCombo(bump, fire){
+  const el = $('combo'), b = $('b2b');
+  if (combo >= 1){
+    $('comboN').textContent = '×' + (combo + 1);
+    el.style.setProperty('--heat', HEAT_CSS[Math.min(3, combo - 1)]);
+    el.style.setProperty('--cs', (1 + Math.min(combo, 8) * .07).toFixed(2));
+    el.classList.add('show');
+    if (bump){ el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+  } else el.classList.remove('show');
+  fx.setHeat(combo);
+  if (backToBack && state === 'playing') b.classList.add('show'); else b.classList.remove('show');
+  if (fire){ b.classList.remove('fire'); void b.offsetWidth; b.classList.add('fire'); }
+}
+function showLevelCard(){
+  const A = audio(), st = A && A.state(), s = st && st.style ? A.styles.find(x => x.id === st.style) : null;
+  const el = $('levelCard');
+  $('lcLevel').textContent = 'LEVEL ' + level;
+  $('lcName').textContent = s ? s.name : 'Level up';
+  $('lcGenre').textContent = s ? s.genre + ' remix' : 'Faster now';
+  el.style.setProperty('--c1', s ? s.colors[0] : '#6ee7ff');
+  el.style.setProperty('--c2', s ? s.colors[1] : '#a78bfa');
+  if (fxMode !== 'off'){ el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
+  else toast('LEVEL ' + level);
+  fx.levelUp(s && s.colors);
 }
 
 /* ============================ state ============================ */
@@ -406,8 +772,10 @@ function reset(){
   score = 0; lines = 0; level = 1; combo = -1; backToBack = false;
   clearing = null; lastMoveWasRotate = false;
   held.left = held.right = false; softHeld = false;
+  settle = null; shownScore = 0; fx.reset(); setDanger(false);
   spawn();
   updateHUD();
+  paintCombo();
 }
 function spawn(){
   piece = makePiece(queue.shift());
@@ -424,14 +792,14 @@ function move(dx){
 }
 function rotate(dir){
   if (!piece) return;
-  if (piece.type === 'O'){ sfx('rot'); return; }
+  if (piece.type === 'O'){ sfx('rot', { dir }); return; }
   const from = piece.r, to = (piece.r + (dir > 0 ? 1 : 3)) % 4;
   const m = rotateM(piece.m, dir);
   const table = piece.type === 'I' ? KICKS_I : KICKS;
   for (const [kx, ky] of table[from + '>' + to]){
     if (!collides(piece, kx, ky, m)){
       piece.m = m; piece.r = to; piece.x += kx; piece.y += ky;
-      lastMoveWasRotate = true; touchLock(); sfx('rot'); draw();
+      lastMoveWasRotate = true; touchLock(); sfx('rot', { dir }); draw();
       return;
     }
   }
@@ -447,7 +815,8 @@ function hardDrop(){
   while (!collides(piece, 0, d + 1)) d++;
   piece.y += d; score += d * 2;
   if (d) lastMoveWasRotate = false;
-  sfx('drop'); lockNow();
+  fx.hardDrop(pieceCells(piece), d, piece.type);
+  sfx('drop', { dist: d }); lockNow();
 }
 function hold(){
   if (!piece || !canHold) return;
@@ -480,6 +849,8 @@ function tSpinKind(){
 function lockNow(){
   if (!piece) return;
   const spin = tSpinKind();
+  fx.lock(pieceCells(piece));
+  if (spin) fx.tspin(piece.x + 1.5, piece.y + 1.5 - HIDDEN);
   for (let y = 0; y < piece.m.length; y++) for (let x = 0; x < piece.m.length; x++){
     if (!piece.m[y][x]) continue;
     const gy = piece.y + y, gx = piece.x + x;
@@ -491,19 +862,25 @@ function lockNow(){
   for (let y = 0; y < TOTAL_ROWS; y++) if (grid[y].every(Boolean)) full.push(y);
 
   if (full.length){
-    clearing = { rows: full, t: 0, spin };
-    sfx(full.length === 4 ? 'tetris' : 'clear');
+    // a Tetris gets a brief slow-motion beat
+    clearing = { rows: full, t: 0, spin, dur: full.length === 4 ? CLEAR_MS + 120 : CLEAR_MS };
+    fx.clearStart(full.map(y => y - HIDDEN), clearing.dur, full.length === 4);
+    const difficult = full.length === 4 || !!spin;
+    sfx(full.length === 4 ? 'tetris' : 'clear',
+        { lines: full.length, spin, combo: combo + 1, b2b: difficult && backToBack });
     draw();
     return;
   }
 
   if (spin){
     score += (spin === 'tspin' ? 400 : 100) * level;
-    toast(spin === 'tspin' ? 'T-SPIN' : 'T-SPIN MINI');
+    toast(spin === 'tspin' ? 'T-SPIN' : 'T-SPIN MINI', 'big');
+    sfx('tspin');
     backToBack = true;
   }
   combo = -1;
   updateHUD();
+  paintCombo();
   spawn();
   draw();
 }
@@ -511,9 +888,19 @@ function lockNow(){
 function applyClear(){
   const { rows, spin } = clearing;
   const n = rows.length;
+  fx.clearBurst(rows.map(y => ({ y: y - HIDDEN, types: grid[y].slice() })), n === 4);
   // remove bottom-up: splicing top-down would shift the indices still to come
   for (const y of [...rows].sort((a, b) => b - a)) grid.splice(y, 1);
   for (let i = 0; i < n; i++) grid.unshift(Array(COLS).fill(null));
+  if (fxMode !== 'off' && !reduceMotion){
+    const shift = Array(TOTAL_ROWS).fill(0);
+    for (let o = 0; o < TOTAL_ROWS; o++){
+      if (rows.includes(o)) continue;
+      const c = rows.filter(r => r > o).length;
+      if (c) shift[o + c] = c;
+    }
+    settle = { t: 0, dur: 190, shift };
+  }
 
   const base = spin
     ? (spin === 'tspin' ? [0,800,1200,1600][n] : [0,200,400,600][n])
@@ -528,6 +915,10 @@ function applyClear(){
   combo++;
   if (combo > 0) pts += 50 * combo * level;
 
+  // perfect clear: the whole board is empty after the clear
+  const perfect = grid.every(r => r.every(c => !c));
+  if (perfect) pts += [0, 800, 1200, 1800, 2000][n] * level;
+
   score += pts;
   lines += n;
   const newLevel = Math.min(20, Math.floor(lines / 10) + 1);
@@ -538,11 +929,21 @@ function applyClear(){
   label += ['','SINGLE','DOUBLE','TRIPLE','TETRIS'][n];
   if (b2b) label = 'B2B ' + label;
   if (combo > 0) label += '  ×' + (combo + 1);
-  toast(label);
-  if (levelled){ setTimeout(() => toast('LEVEL ' + level), 420); sfx('level'); }
+  toast(n === 4 ? label + '!' : label, difficult ? 'big' : '');
+  const midY = (rows.reduce((a, y) => a + y, 0) / n - HIDDEN + .5) * CELL;
+  fx.text('+' + pts.toLocaleString(), COLS * CELL / 2, midY, difficult);
+  if (perfect){
+    fx.perfect(); sfx('perfect');
+    setTimeout(() => toast('PERFECT CLEAR', 'big gold'), 380);
+  }
+  if (levelled){
+    if (audio()) audio().levelUp(level);
+    showLevelCard();
+  }
 
   clearing = null;
   updateHUD();
+  paintCombo(combo > 0, b2b);
   spawn();
   draw();
 }
@@ -553,7 +954,9 @@ function gameOver(){
   piece = null;
   const isBest = score > best && score > 0;
   if (isBest){ best = score; localStorage.setItem('tetris-best', best); }
-  sfx('over');
+  localStorage.setItem('tetrisify-last', JSON.stringify({ score, lines, level }));
+  setDanger(false); paintCombo();
+  if (audio()) audio().gameOver();
   updateHUD();
   showOverlay('GAME OVER',
     isBest ? 'A new personal best. Nicely done.' : 'Nice run — the stack won this time.',
@@ -567,11 +970,14 @@ function gameOver(){
 function tick(ts){
   requestAnimationFrame(tick);
   const dt = Math.min(ts - last, 100); last = ts;
+  if (!document.hidden && !titleUp){ drawStage(ts); fxFrame(dt); }
+  rollScore(dt);
+  if (settle){ settle.t += dt; if (settle.t >= settle.dur) settle = null; draw(); }
   if (state !== 'playing') return;
 
   if (clearing){
     clearing.t += dt;
-    if (clearing.t >= CLEAR_MS) applyClear(); else draw();
+    if (clearing.t >= (clearing.dur || CLEAR_MS)) applyClear(); else draw();
     return;
   }
   if (!piece) return;
@@ -594,7 +1000,7 @@ function tick(ts){
   if (collides(piece, 0, 1)){
     grounded = true;
     lockTimer += dt;
-    if (lockTimer >= LOCK_DELAY) lockNow();
+    if (lockTimer >= LOCK_DELAY){ sfx('lock'); lockNow(); }
   } else {
     grounded = false; lockTimer = 0;
   }
@@ -649,14 +1055,17 @@ function draw(){
 
   if (!grid) return;
 
-  const flash = clearing ? Math.min(1, clearing.t / CLEAR_MS) : 0;
+  const flash = clearing ? Math.min(1, clearing.t / (clearing.dur || CLEAR_MS)) : 0;
+  const sp = settle ? settle.t / settle.dur : 1;
+  const lift = settle ? (1 - easeBack(Math.min(1, sp))) * CELL : 0;
 
   for (let y = HIDDEN; y < TOTAL_ROWS; y++){
     const isClearing = clearing && clearing.rows.includes(y);
+    const oy = settle && settle.shift[y] ? -settle.shift[y] * lift : 0;
     for (let x = 0; x < COLS; x++){
       const t = grid[y][x];
       if (!t) continue;
-      const px = x * CELL, py = (y - HIDDEN) * CELL;
+      const px = x * CELL, py = (y - HIDDEN) * CELL + oy;
       if (isClearing){
         block(bctx, px, py, CELL, t, 1 - flash);
         bctx.save();
@@ -676,12 +1085,14 @@ function draw(){
     while (!collides(piece, 0, d + 1)) d++;
     if (d > 0) drawPiece(piece, piece.y + d, true);
     drawPiece(piece, piece.y, false);
-  }
+    fx.setGhost(d > 0 ? pieceCells({ ...piece, y: piece.y + d }) : null, piece.type);
+  } else fx.setGhost(null);
 
   if (state === 'playing'){
     let top = TOTAL_ROWS;
     for (let y = HIDDEN; y < TOTAL_ROWS; y++) if (grid[y].some(Boolean)){ top = y; break; }
     const depth = (top - HIDDEN) / ROWS;
+    setDanger(depth < 0.2);
     if (depth < 0.22){
       const a = (0.22 - depth) / 0.22 * 0.3;
       const g = bctx.createLinearGradient(0, 0, 0, H * 0.5);
@@ -737,19 +1148,35 @@ function drawHold(){
 }
 
 /* ============================ HUD ============================ */
+let shownScore = 0;
 function updateHUD(){
-  $('score').textContent = score.toLocaleString();
+  if (state !== 'playing') shownScore = score;
+  $('score').textContent = Math.round(shownScore).toLocaleString();
   $('best').textContent  = best.toLocaleString();
   $('lines').textContent = lines;
   $('level').textContent = level;
 }
+// the score counts up instead of jumping; anything outside live play snaps
+function rollScore(dt){
+  if (shownScore === score) return;
+  if (state !== 'playing' || fxMode === 'off' || Math.abs(score - shownScore) < 3) shownScore = score;
+  else {
+    const d = score - shownScore, step = Math.sign(d) * Math.max(Math.abs(d) * Math.min(1, dt / 90), dt * .5);
+    shownScore = Math.abs(step) >= Math.abs(d) ? score : shownScore + step;
+  }
+  if (Math.abs(score - shownScore) < .5) shownScore = score;
+  $('score').textContent = Math.round(shownScore).toLocaleString();
+}
 let toastTimer;
-function toast(msg){
+function toast(msg, cls){
   const el = $('toast');
   el.textContent = msg;
-  el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+  el.classList.remove('pop'); el.classList.remove('big'); el.classList.remove('gold');
+  void el.offsetWidth;
+  if (cls) for (const c of cls.split(' ')) if (c) el.classList.add(c);
+  el.classList.add('pop');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('pop'), 1000);
+  toastTimer = setTimeout(() => el.classList.remove('pop'), cls ? 1350 : 1000);
 }
 function showOverlay(title, text, btn, scoreLine){
   $('ovTitle').textContent = title;
@@ -758,38 +1185,14 @@ function showOverlay(title, text, btn, scoreLine){
   const s = $('ovScore');
   if (scoreLine){ s.innerHTML = scoreLine; s.style.display = ''; } else s.style.display = 'none';
   $('ovBtn2').style.display = (state === 'paused') ? '' : 'none';
+  $('ovBtn3').style.display = (state === 'paused' || state === 'over') ? '' : 'none';
   $('overlay').classList.add('show');
 }
 const hideOverlay = () => $('overlay').classList.remove('show');
 
 /* ============================ sound ============================ */
-let ac = null;
-const NOTES = {
-  move:[[330,.03,.05,'square']], rot:[[440,.04,.06,'square']],
-  drop:[[180,.08,.09,'triangle']], hold:[[520,.05,.07,'sine']],
-  clear:[[660,.08,.10,'triangle'],[880,.08,.10,'triangle']],
-  tetris:[[523,.09,.10,'square'],[659,.09,.10,'square'],[784,.09,.12,'square'],[1047,.11,.20,'square']],
-  level:[[659,.08,.10,'sine'],[880,.08,.16,'sine']],
-  over:[[330,.11,.16,'sawtooth'],[247,.11,.18,'sawtooth'],[165,.11,.32,'sawtooth']]
-};
-function sfx(kind){
-  if (!soundOn || !NOTES[kind]) return;
-  try{
-    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-    if (ac.state === 'suspended') ac.resume();
-    const t0 = ac.currentTime;
-    NOTES[kind].forEach(([f, v, d, type], i) => {
-      const o = ac.createOscillator(), g = ac.createGain();
-      o.type = type; o.frequency.value = f;
-      const st = t0 + i * 0.075;
-      g.gain.setValueAtTime(0.0001, st);
-      g.gain.linearRampToValueAtTime(v, st + 0.008);
-      g.gain.exponentialRampToValueAtTime(0.0001, st + d);
-      o.connect(g); g.connect(ac.destination);
-      o.start(st); o.stop(st + d + 0.02);
-    });
-  }catch(e){}
-}
+const audio = () => window.TetrisifyAudio;
+function sfx(kind, info){ if (soundOn && audio()) audio().sfx(kind, info); }
 
 /* ============================ input ============================ */
 const held = { left:false, right:false };
@@ -834,10 +1237,14 @@ const KEYMAP = {
 };
 
 document.addEventListener('keydown', e => {
+  if (e.target && e.target.closest && e.target.closest('button, select, input, textarea')) return;
   const k = e.key.toLowerCase();
   if (k in KEYMAP) e.preventDefault();
 
+  if (k === 'escape' && state === 'over'){ toTitle(); return; }
   if (k === 'p' || k === 'escape'){ togglePause(); return; }
+  if (k === 'm' && !e.repeat){ if (audio()) audio().toggleMusic(); return; }
+  if (k === 'n' && !e.repeat){ if (audio()) audio().next(); return; }
   if (state !== 'playing' && (k === 'enter' || k === ' ')){ e.preventDefault(); startOrResume(); return; }
   if (e.repeat) return;
   const a = KEYMAP[k];
@@ -896,18 +1303,23 @@ boardCv.addEventListener('touchend', e => {
 function startOrResume(){
   if (state === 'playing') return;
   if (state === 'over' && performance.now() - overSince < RESTART_GRACE) return;
-  if (state === 'paused'){ state = 'playing'; hideOverlay(); last = performance.now(); return; }
+  if (state === 'paused'){
+    state = 'playing'; hideOverlay(); last = performance.now();
+    if (audio()) audio().gameResume();
+    return;
+  }
   reset();
   state = 'playing';
   hideOverlay();
   last = performance.now();
-  sfx('level');
+  if (audio()) audio().gameStart();
   draw();
 }
 function togglePause(){
   if (state === 'playing'){
     state = 'paused';
     held.left = held.right = false; softHeld = false;
+    if (audio()) audio().gamePause();
     showOverlay('PAUSED', 'Take your time.', 'Resume');
   } else if (state === 'paused'){
     startOrResume();
@@ -917,13 +1329,45 @@ function togglePause(){
 const onTap = (id, fn) => $(id).addEventListener('click', e => { e.currentTarget.blur(); fn(); });
 onTap('ovBtn', startOrResume);
 onTap('ovBtn2', () => { state = 'menu'; startOrResume(); });
+onTap('ovBtn3', () => toTitle());
+
+function toTitle(){
+  state = 'menu'; piece = null; clearing = null; settle = null;
+  held.left = held.right = false; softHeld = false;
+  hideOverlay(); setDanger(false); combo = -1; backToBack = false; paintCombo(); fx.reset();
+  titleUp = true; boardCv.style.transform = '';
+  if (audio()) audio().menu();
+  if (window.TetrisifyTitle) window.TetrisifyTitle.show();
+  draw();
+}
+function play(){
+  titleUp = false;
+  layout();
+  state = 'menu';
+  startOrResume();
+}
+window.TetrisifyGame = {
+  play, toTitle,
+  get fxMode(){ return fxMode; },
+  get shake(){ return shakeOn; },
+  get best(){ return best; },
+  setFx(m){
+    if (!FX_MODES.includes(m)) return;
+    fxMode = m; localStorage.setItem('tetrisify-fx', m); fx.setMode(m);
+  },
+  setShake(on){
+    shakeOn = !!on; localStorage.setItem('tetrisify-shake', on ? '1' : '0'); fx.setShake(shakeOn && !reduceMotion);
+  },
+  titleUp(on){ titleUp = !!on; }
+};
 onTap('btnPause', togglePause);
 $('btnSound').addEventListener('click', e => {
   e.currentTarget.blur();
   soundOn = !soundOn;
   localStorage.setItem('tetris-sound', soundOn ? '1' : '0');
   paintSoundBtn();
-  if (soundOn) sfx('hold');
+  if (audio()) audio().setMuted(!soundOn);
+  if (soundOn) sfx('ui');
 });
 function paintSoundBtn(){
   const b = $('btnSound');
@@ -941,9 +1385,11 @@ grid = newGrid(); bag = []; queue = [];
 for (let i = 0; i < 6; i++) queue.push(nextType());
 updateHUD();
 layout();
+if (audio()) audio().menu();
 requestAnimationFrame(tick);
 
 })();
 </script>
+<script src="./title.js"></script>
 </body>
 </html>

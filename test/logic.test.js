@@ -35,7 +35,7 @@ const ctxStub = new Proxy({}, {
 const mkEl = () => ({
   getContext: () => ctxStub,
   addEventListener: noop, removeEventListener: noop,
-  style: {}, classList: { add: noop, remove: noop, contains: () => false },
+  style: { setProperty: noop }, classList: { add: noop, remove: noop, contains: () => false },
   textContent: '', innerHTML: '', dataset: {},
   clientWidth: 110, clientHeight: 80, offsetWidth: 110,
   getBoundingClientRect: () => ({ left: 0, top: 0, width: 110, height: 80 })
@@ -218,7 +218,7 @@ section('Tetris scoring (4 lines)');
   const beforeClear = X.get().score;
   X.applyClear();
   const st = X.get();
-  ok('tetris awards exactly 800 at level 1', st.score - beforeClear === 800,
+  ok('tetris awards 800 + 2000 perfect-clear bonus at level 1', st.score - beforeClear === 800 + 2000,
     'gained ' + (st.score - beforeClear));
   ok('lines counter adds 4', st.lines === 4, 'lines=' + st.lines);
   ok('back-to-back flag is set after a tetris', st.backToBack === true);
@@ -231,6 +231,7 @@ section('Back-to-back bonus');
   const build = () => {
     const g = emptyGrid();
     for (let y = TOTAL - 4; y < TOTAL; y++) { g[y] = Array(COLS).fill('J'); g[y][9] = null; }
+    g[TOTAL - 5][0] = 'O';                // a leftover block, so this is not a perfect clear
     return g;
   };
   fresh(build());

@@ -1,102 +1,118 @@
-# Tetris
+# Tetris-ify
 
-A complete, modern Tetris in a **single HTML file** — no build step, no dependencies,
-no framework. Open `index.html` and play.
+**Stack the blocks. Remix the classic.**
 
-**▶ Play it: https://adambaialiev.github.io/tetris/**
+Tetris-ify is an offline desktop Tetris game with polished modern controls and a soundtrack
+that is performed live. Each level-up *Tetris-ifies* **Korobeiniki**, the 1861 Russian folk
+song behind the classic theme, into a new style. Every move, rotation, and line clear plays in
+the key of the chord that is sounding at that moment, so the game and the music behave like
+one instrument.
 
-<p align="center">
-  <img src="screenshots/desktop.png" alt="Tetris running in a desktop browser" width="720">
-</p>
+No accounts, no network access, and no audio files: all music and sound effects are
+synthesized in real time with the Web Audio API.
 
-## Features
+## The remix chain
 
-Built to the [Tetris Guideline](https://tetris.wiki/Tetris_Guideline), so it behaves
-the way a Tetris player expects:
+| Level | Remix | Style |
+|---|---|---|
+| Title | Tundra Bells | Ambient bells (title theme) |
+| 1 | Village Square | Balalaika & accordion folk |
+| 2 | Dacha Lo-Fi | Lo-fi hip-hop |
+| 3 | Neon Moscow | Chillwave |
+| 4 | Cartridge '89 | Soft chiptune |
+| 5 | Tundra Bells | Ambient |
+| 6 | Night Train | Liquid drum & bass |
 
-- **SRS rotation with wall kicks** — full Super Rotation System kick tables, so pieces
-  twist into gaps that a naive rotation would refuse.
-- **7-bag randomiser** — every seven pieces contains each tetromino exactly once, so
-  you never get a ten-piece drought.
-- **Hold queue** — park a piece for later, once per drop.
-- **5-piece next preview**, **ghost piece**, **lock delay** with move-reset (15 resets),
-  **DAS/ARR** tuned auto-shift.
-- **Guideline scoring** — singles/doubles/triples/tetrises, soft- and hard-drop points,
-  combo chains, back-to-back ×1.5, and **T-spin detection** (3-corner rule, full and
-  mini) worth up to 1600.
-- **20 levels** with guideline gravity, `(0.8 − 0.007·(level−1))^(level−1)` seconds per row.
-- Local best score, pause, mutable sound effects synthesised with the Web Audio API.
+Every remix is voiced for long listening sessions: soft attacks, warm low-mids, rounded highs,
+and brushed drums. Sound effects are soft, pitched tones with no clicks, so a held arrow key
+doesn't tick. Run `node test/audition.js` to measure every remix and effect for sharpness,
+presence and spectral tilt and write listenable WAVs to `audition\`; `--quick` skips the WAVs.
+The chain repeats after level 6,
+and the tempo rises slightly with each level. The Remix panel
+can loop a single style, switch to a new remix every two levels, keep one track, or turn music
+off. Music and effects have separate volume controls, and the mix ducks briefly under big moments
+such as hard drops and Tetrises.
+
+## Install
+
+Run `dist\Tetris-ify-Setup-1.3.0.exe`. The installer adds Start-menu and desktop shortcuts.
+It is not code-signed, so on first run Windows SmartScreen will show a warning: choose
+**More info → Run anyway**.
 
 ## Controls
 
-| Action | Keyboard | Touch |
-| --- | --- | --- |
-| Move | <kbd>←</kbd> <kbd>→</kbd> | ← → buttons, or swipe |
-| Soft drop | <kbd>↓</kbd> | SOFT button, or swipe down |
-| Rotate | <kbd>↑</kbd> / <kbd>X</kbd> | ↻ button, or tap the board |
-| Rotate back | <kbd>Z</kbd> | ↺ button |
-| Hard drop | <kbd>Space</kbd> | DROP button, or flick down |
-| Hold | <kbd>C</kbd> | HOLD button |
-| Pause | <kbd>P</kbd> / <kbd>Esc</kbd> | PAUSE button |
+| Key | Action |
+|---|---|
+| ← → | Move (DAS/ARR auto-repeat) |
+| ↓ | Soft drop |
+| ↑ / X | Rotate clockwise |
+| Z | Rotate counter-clockwise |
+| Space | Hard drop |
+| C / Shift | Hold |
+| P / Esc | Pause |
+| M | Music on/off |
+| N | Next remix |
+| F11 | Fullscreen (desktop app) |
 
-<p align="center">
-  <img src="screenshots/phone.png" alt="Tetris on a phone, with touch controls" width="300">
-</p>
+Gameplay includes SRS wall kicks, a seven-bag randomizer, hold, a five-piece preview, a ghost
+piece, lock delay with move resets, T-spins, combos, and back-to-back bonuses.
 
-The phone layout isn't a shrunken desktop page: the board measures the space actually
-left over after the panels and controls, then picks the largest whole-pixel cell size
-that fits — so it fills the screen on anything from a 360×640 phone up.
+The well fills the window's full height, centered in a wide stage between two narrow side bars.
+Everything scales as the window resizes, and in wide windows a faint block skyline beside the
+well pulses with the music.
 
-## Running it
+## Title screen
 
-```sh
-git clone <this repo>
-cd tetris
-open index.html          # or: python3 -m http.server 8080 --directory .
+The game opens on a SONG Labs title screen. The logo intro docks to the corner, the block
+wordmark drops in, and tetrominoes drift behind a spectrum ribbon that moves with the music.
+**Play** (or Enter) starts a run. The **Soundtrack** cards pick a remix: hover over a card to
+preview it, and click it to make it the soundtrack. ← → also move between cards. The panel shows your best score and last run,
+and **Settings** sets the effects level and screen shake. Choose **Title** from the pause or
+game-over menu to return to the title screen.
+
+## Gameplay effects
+
+- Hard drops leave speed streaks and a dust puff and give the board a small kick. Locked pieces flash.
+- Line clears sweep a light across the cleared rows and throw particles, and the stack settles
+  with a slight bounce. A Tetris adds a brief slow-motion moment and a bigger sweep.
+- T-spins send out a ring. A combo counter heats up as the combo grows, and a **B2B** badge
+  lights up during back-to-back streaks.
+- A **perfect clear** (the board is empty after a clear) throws confetti and awards a bonus of
+  800 / 1200 / 1800 / 2000 × level for 1–4 lines.
+- Each level-up shows a level card with the new remix, and the board palette changes.
+- When the stack nears the top, the edges pulse red and the music goes muffled.
+- Points float up from each clear, the score counts up smoothly, and the well's edge glow and
+  ghost piece pulse with the beat.
+
+**Settings → Effects** can be set to Full, Subtle, or Off, and screen shake can be turned off
+separately.
+
+## Development
+
+```powershell
+npm install
+node node_modules\electron\install.js   # only if npm skipped Electron's download
+npm start              # run the desktop app
+npm run serve          # or play in a browser at http://127.0.0.1:8080/
+npm run test:all       # logic + Chromium tests (incl. layout and audio audition checks)
+npm run icon           # regenerate build\icon.png / icon.ico from the SVG
+npm run dist           # build the Windows installer into dist\
 ```
 
-That's it. No install, no bundler. It's one file with inline CSS and JS.
+| File | Purpose |
+|---|---|
+| `index.html` | Game logic, rendering, input, and layout |
+| `fx.js` | Gameplay effects layer (particles, sweeps, shake, combo heat, beat glow) |
+| `title.js` / `title.css` | Title screen |
+| `assets/` | SONG Labs logo |
+| `audio.js` | Music engine (song data, six remixes, synth instruments, drums), sound effects, and the Remix panel |
+| `main.js` | Electron shell (offline, sandboxed, single instance) |
+| `build/` | Icon source and generated icons |
 
-## Tests
+## Credits
 
-```sh
-npm install              # only needed for the browser tests (playwright)
-npm test                 # game rules, in node — no browser needed
-npm run test:browser     # real Chromium: plays the page, checks layout, writes screenshots
-```
-
-Both suites run against **`index.html` itself**, not a copy. `test/logic.test.js` reads
-the file, extracts the script, appends an exports object so the closure's internals are
-reachable, and runs it in node against stubbed DOM objects. So the tested code is the
-shipped code.
-
-- `test/logic.test.js` — 76 assertions: spawn positions, rotation cycles, SRS
-  orientations, collision, hard drop, line clears, tetris/back-to-back/T-spin scoring,
-  level progression, bag distribution, hold rules, game over.
-- `test/browser.test.js` — 38 assertions in headless Chromium: renders, responds to
-  keyboard and touch, survives a full game to game-over, pauses, fits desktop and phone
-  viewports without scrolling, and drives a real four-line clear through the actual
-  animation loop.
-
-The browser tests need Chromium's system libraries. On Debian/Ubuntu:
-
-```sh
-npx playwright install --with-deps chromium
-```
-
-## Notes on a few bugs worth remembering
-
-Found by the tests while building this:
-
-- **Removing cleared rows top-down corrupts the board.** `for (const y of rows) grid.splice(y,1)`
-  shifts the index of every row still to come, so a four-line clear deleted only two rows
-  and left the grid the wrong height. Splice bottom-up.
-- **A canvas inside a flex item can override its `flex-basis`.** Flex items default to
-  `min-width:auto`, so the preview canvas's own width forced its card wider than assigned,
-  breaking the phone layout. `min-width:0` fixes it.
-- **A stray `}` closes a media query early** and silently disables every rule after it.
-  CSS fails quietly; a brace-balance check is worth having.
-
-## Licence
-
-MIT — see [LICENSE](LICENSE).
+Based on [adambaialiev/tetris](https://github.com/adambaialiev/tetris) (MIT).
+Game, music arrangements, and the SONG Labs logo by SONG Labs.
+Korobeiniki is a traditional Russian folk song in the public domain; all arrangements in this
+project are original. Tetris is a trademark of The Tetris Company; this is an unaffiliated fan
+project.
