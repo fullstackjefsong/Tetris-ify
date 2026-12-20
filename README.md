@@ -21,9 +21,13 @@ Five public-domain Russian classics, all arranged in A minor so any song plays i
 | Kalinka | Калинка | Ivan Larionov, 1860: the fast chorus and the slow verse |
 | Dark Eyes | Очи чёрные | Florian Hermann, 1884, in a 4/4 gypsy-jazz feel |
 | Volga Boatmen | Эй, ухнем! | From Balakirev's 1866 collection |
-| Troika | Тройка | Traditional Russian dance tune |
+| Troika | Вот мчится тройка почтовая | Folk song, c. 1901 (三套车 in Chinese), from the a-pesni.org score |
 
-Choose **Song mix** to play a different song each level.
+Pick the song from the title-screen chips or the Remix panel's **Song** list. **On level-up**
+decides what changes each level: **Cycle styles (current song)**, **Shuffle songs + styles**
+(a new song and a new style every level, in a fresh random order each run), or
+**Stay on this track**. A new song is one data entry in `audio.js` and automatically gets
+every remix style, so the picker never grows a longer list of combinations.
 
 ## The remix chain
 
@@ -47,13 +51,13 @@ presence and spectral tilt and write listenable WAVs to `audition\`; `--quick` s
 and `--song=kalinka` (or any song id) audits a different song.
 The chain repeats after level 9,
 and the tempo rises slightly with each level. The Remix panel
-can loop a single style, switch to a new remix every two levels, keep one track, or turn music
+can loop a single style, shuffle songs and styles, stay on one track, or turn music
 off. Music and effects have separate volume controls, and the mix ducks briefly under big moments
 such as hard drops and Tetrises.
 
 ## Install
 
-Download `Tetris-ify-Setup-1.6.0.exe` (Windows ARM64) from
+Download `Tetris-ify-Setup-1.6.1.exe` (Windows ARM64) from
 [Releases](https://github.com/fullstackjefsong/Tetris-ify/releases/latest), or build it yourself
 into `dist\` with `npm run dist`. The installer adds Start-menu and desktop shortcuts.
 It is not code-signed, so on first run Windows SmartScreen will show a warning: choose
@@ -85,7 +89,7 @@ well pulses with the music.
 
 The game opens on a SONG Labs title screen. The logo intro docks to the corner, the block
 wordmark drops in, and tetrominoes drift behind a spectrum ribbon that moves with the music.
-**Play** (or Enter) starts a run. The **Song** chips pick the tune (or **Song mix**), and the
+**Play** (or Enter) starts a run. The **Song** chips pick the tune, and the
 **Remix style** cards pick the arrangement: hover over a chip or card to preview it, and click it
 to make it the soundtrack. The song row scrolls sideways, so it has room for more songs.
 ← → also move between cards. The panel shows your best score and last run,

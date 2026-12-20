@@ -98,27 +98,29 @@ const VOLGA = {   // Эй, ухнем! (Balakirev's collection, 1866)
     ['C5',2],['A4',2],['D5',4],['A4',8]
   ], ['F C','Dm F','F C','Dm Am','Dm','F Am','Dm E','Am']]
 };
-const TROIKA = {   // Тройка, traditional Russian dance tune
+/* Вот мчится тройка почтовая (三套车), folk song c. 1901, as notated on a-pesni.org.
+   The "Вот" / "Ям-" pickups sit at the end of the bar before. A: verse, both phrases;
+   B: the repeated «Ямщик…» phrase with its 1st and 2nd endings. */
+const TROIKA_YAM = [
+  ['A4',6],['B4',2],['C5',2],['B4',2],['A4',2],['G4',2],
+  ['D4',6],['F4',2],['A4',4],['B4',2],['A4',2],
+  ['E4',6],['F4',2],['E4',2],['D4',2],['C4',2],['B3',2]
+];
+const TROIKA = {
   A: [[
-    ['A4',2],['E5',4],['D5',2],['C5',4],['B4',4],
-    ['A4',4],['G#4',4],['A4',4],['E4',4],
-    ['E4',2],['E5',4],['D5',2],['C5',4],['B4',4],
-    ['A4',4],['G#4',4],['A4',8],
-    ['G4',2],['G5',4],['F5',2],['F5',4],['E5',4],
-    [null,2],['E5',4],['D5',2],['D5',4],['C5',4],
-    ['C5',2],['B4',2],['C5',2],['D5',2],['E5',4],['E4',4],
-    ['C5',4],['B4',4],['A4',8]
-  ], ['Am','E Am','Am','E Am','G C','Am Dm','Dm E','E Am']],
+    ['A4',6],['A4',2],['A4',2],['A4',2],['G#4',2],['A4',2],
+    ['B4',6],['G#4',2],['E4',4],[null,2],['E4',2],
+    ['C5',4],['A4',4],['C4',2],['C4',2],['D4',2],['D4',2],
+    ['E4',12],[null,2],['E4',2],
+    ...TROIKA_YAM,
+    ['A3',8],[null,6],['E4',2]
+  ], ['Am','E','Am Dm','E','Am','Dm','Am E','Am E']],
   B: [[
-    ['C5',3],['B4',1],['C5',3],['B4',1],['C5',4],['A4',4],
-    ['B4',4],['B4',4],['B4',4],['G#4',4],
-    ['A4',8],['B4',2],['C5',2],['B4',2],['A4',2],
-    ['G#4',8],['E4',8],
-    ['C5',3],['B4',1],['C5',3],['B4',1],['C5',4],['B4',2],['C5',2],
-    ['D5',4],['D5',4],['D5',4],['C5',2],['B4',2],
-    ['C5',4],['E5',4],['B4',4],['E5',4],
-    ['A4',3],['B4',1],['A4',3],['G#4',1],['A4',8]
-  ], ['Am','E','Am B7','E','Am','Dm E','Am E','E Am']]
+    ...TROIKA_YAM,
+    ['A3',8],[null,6],['E4',2],
+    ...TROIKA_YAM,
+    ['A3',12],[null,2],['E4',2]
+  ], ['Am','Dm','Am E','Am E','Am','Dm','Am E','Am']]
 };
 
 const CHORDS = {
@@ -142,7 +144,7 @@ const SONGS = [
   song('kalinka', 'Kalinka', 'Калинка', 1860, KALINKA),
   song('darkeyes', 'Dark Eyes', 'Очи чёрные', 1884, DARK_EYES),
   song('volga', 'Volga Boatmen', 'Эй, ухнем!', 1866, VOLGA),
-  song('troika', 'Troika', 'Тройка', null, TROIKA)
+  song('troika', 'Troika', 'Вот мчится тройка', 1901, TROIKA)
 ];
 // mel: melody plays, harm: add a harmony line, e: energy (1 = light, 2 = full groove)
 const FORM = [
@@ -872,14 +874,18 @@ const st = {
   musicVol: +LS.get('tetrisify-music-vol', 55),
   sfxVol: +LS.get('tetrisify-sfx-vol', 80),
   source: LS.get('tetrisify-source', 'chain'),          // 'chain' | style id | 'off'
-  song: LS.get('tetrisify-song', 'korobeiniki'),        // song id | 'mix' (a new song each level)
-  levelMode: LS.get('tetrisify-level-mode', 'every'),   // every | every2 | off
+  song: LS.get('tetrisify-song', 'korobeiniki'),
+  levelMode: LS.get('tetrisify-level-mode', 'every'),   // every: cycle styles | shuffle: songs + styles | off: stay
   musicOn: LS.get('tetrisify-music-on', '1') !== '0',
   muted: LS.get('tetris-sound', '1') === '0',
-  phase: 'menu', level: 1, offset: 0, songOffset: 0, preview: false, hover: null, hoverSong: null
+  phase: 'menu', level: 1, offset: 0, songOffset: 0, preview: false, hover: null, hoverSong: null,
+  order: null
 };
 if (st.source !== 'chain' && st.source !== 'off' && !STYLES.some(s => s.id === st.source)) st.source = 'chain';
-if (st.song !== 'mix' && !SONGS.some(s => s.id === st.song)) st.song = 'korobeiniki';
+// 1.6.0 kept "Song mix" in the song list and had an every-2-levels option; both map onto the new modes
+if (st.song === 'mix'){ st.song = 'korobeiniki'; st.levelMode = 'shuffle'; LS.set('tetrisify-song', st.song); LS.set('tetrisify-level-mode', 'shuffle'); }
+if (!SONGS.some(s => s.id === st.song)) st.song = 'korobeiniki';
+if (!['every', 'shuffle', 'off'].includes(st.levelMode)) st.levelMode = 'every';
 const volCurve = v => Math.pow(Math.max(0, Math.min(100, v)) / 100, 1.6);
 let ctx = null, eng = null, overTimer = null;
 
@@ -905,12 +911,30 @@ function applyVolumes(){
   eng.sfxVol.gain.setTargetAtTime(volCurve(st.sfxVol), t, .03);
 }
 
-const baseIndex = () => st.levelMode === 'every' ? st.level - 1
-                      : st.levelMode === 'every2' ? Math.floor((st.level - 1) / 2) : 0;
 const mod = (a, n) => ((a % n) + n) % n;
+const shuffling = () => st.levelMode === 'shuffle';
+const baseIndex = () => st.levelMode === 'off' ? 0 : st.level - 1;
+// Shuffle mode walks a fresh random order of songs and of styles each run, so neither
+// repeats on consecutive levels. The song order starts at the chosen song.
+function perm(n, first){
+  const rest = [...Array(n).keys()].filter(i => i !== first);
+  for (let i = rest.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
+  return [first, ...rest];
+}
+function shuffleSongs(){   // the chosen song plays at the current level, then the shuffled rest
+  st.order.song = perm(SONGS.length, Math.max(0, SONGS.findIndex(s => s.id === st.song)));
+  st.songOffset = -baseIndex();
+}
+function reshuffle(){
+  st.order = { song: null, style: perm(STYLES.length, 0) };
+  shuffleSongs();
+}
+reshuffle();
+const styleAt = k => STYLES[shuffling() ? st.order.style[mod(k, STYLES.length)] : mod(k, STYLES.length)];
+const stylePos = i => shuffling() ? st.order.style.indexOf(i) : i;
 function selectedStyle(){
   if (st.source === 'off') return null;
-  if (st.source === 'chain') return STYLES[mod(baseIndex() + st.offset, STYLES.length)];
+  if (st.source === 'chain') return styleAt(baseIndex() + st.offset);
   return STYLES.find(s => s.id === st.source);
 }
 function wantedStyle(){
@@ -922,13 +946,14 @@ function wantedStyle(){
   if ((st.phase === 'menu' || st.phase === 'over') && !st.preview) return MENU_STYLE;
   return selectedStyle();
 }
+function chosenSong(){ return SONGS.find(s => s.id === st.song) || SONGS[0]; }
 function selectedSong(){
-  if (st.song === 'mix') return SONGS[mod(baseIndex() + st.songOffset, SONGS.length)];
-  return SONGS.find(s => s.id === st.song) || SONGS[0];
+  if (shuffling() && st.source === 'chain') return SONGS[st.order.song[mod(baseIndex() + st.songOffset, SONGS.length)]];
+  return chosenSong();
 }
 function wantedSong(){
   if (st.phase === 'menu' && st.hoverSong) return st.hoverSong;
-  if (st.song === 'mix' && (st.phase === 'menu' || st.phase === 'over') && !st.preview) return SONGS[0];
+  if ((st.phase === 'menu' || st.phase === 'over') && !st.preview) return chosenSong();
   return selectedSong();
 }
 function sync(o = {}){
@@ -969,10 +994,20 @@ const API = {
     st.hoverSong = s; unlock(); sync();
   },
   setSong(id){
-    if (id !== 'mix' && !SONGS.some(s => s.id === id)) return;
-    st.song = id; st.songOffset = 0;
+    if (!SONGS.some(s => s.id === id)) return;
+    st.song = id; shuffleSongs();
     LS.set('tetrisify-song', id);
     unlock(); sync();
+  },
+  // what changes at each level-up: every (cycle styles, same song) | shuffle (songs + styles) | off (stay on this track)
+  setLevelMode(m){
+    if (!['every', 'shuffle', 'off'].includes(m)) return;
+    const keep = selectedStyle();
+    st.levelMode = m; LS.set('tetrisify-level-mode', m);
+    shuffleSongs();
+    // switching modes mid-run keeps the current style playing
+    if (st.source === 'chain' && keep) st.offset = mod(stylePos(STYLES.indexOf(keep)) - baseIndex(), STYLES.length);
+    sync();
   },
   setSource(id){
     st.source = id; st.offset = 0;
@@ -984,7 +1019,8 @@ const API = {
   beat(){ return eng && !st.muted ? eng.beat() : null; },
   gameStart(){
     clearTimeout(overTimer);
-    st.phase = 'playing'; st.level = 1; st.offset = 0; st.songOffset = 0; st.preview = false; st.hover = null; st.hoverSong = null;
+    st.phase = 'playing'; st.level = 1; st.offset = 0; st.preview = false; st.hover = null; st.hoverSong = null;
+    reshuffle();
     unlock();
     if (eng){ eng.muffle(false); eng.danger(false); }
     sync({ restart:true });
@@ -1025,7 +1061,7 @@ const API = {
   state(){
     const cur = eng && eng.current();
     return { ctx: ctx && ctx.state, style: cur ? cur.style.id : null, song: cur ? cur.song.id : null, phase: st.phase,
-             level: st.level, source: st.source, songSel: st.song, musicOn: st.musicOn, muted: st.muted };
+             level: st.level, source: st.source, songSel: st.song, levelMode: st.levelMode, musicOn: st.musicOn, muted: st.muted };
   },
   // test hook: render audio offline and return loudness stats
   async renderOffline(what, seconds = 10, opts = {}){
@@ -1104,7 +1140,7 @@ function bindUI(){
     b.style.background = `linear-gradient(135deg, ${s.colors[0]}, ${s.colors[1]})`;
     b.addEventListener('click', e => {
       e.currentTarget.blur();
-      if (st.source === 'chain') st.offset = mod(i - baseIndex(), STYLES.length);
+      if (st.source === 'chain') st.offset = mod(stylePos(i) - baseIndex(), STYLES.length);
       else { st.source = s.id; LS.set('tetrisify-source', s.id); }
       st.musicOn = true; LS.set('tetrisify-music-on', '1');
       if (st.phase !== 'playing' && st.phase !== 'paused') st.preview = true;
@@ -1123,10 +1159,7 @@ function bindUI(){
   });
   if (ui.song) ui.song.addEventListener('change', () => { ui.song.blur(); API.setSong(ui.song.value); });
   ui.level.value = st.levelMode;
-  ui.level.addEventListener('change', () => {
-    st.levelMode = ui.level.value; LS.set('tetrisify-level-mode', st.levelMode);
-    ui.level.blur(); sync();
-  });
+  ui.level.addEventListener('change', () => { ui.level.blur(); API.setLevelMode(ui.level.value); });
   const slider = (el, key, ls, preview) => {
     el.value = st[key];
     el.addEventListener('input', () => { st[key] = +el.value; LS.set(ls, el.value); unlock(); applyVolumes(); });
@@ -1156,7 +1189,6 @@ function fillSelect(){
   sel.value = st.source;
   if (ui.song){
     ui.song.textContent = '';
-    ui.song.appendChild(new Option(tr('song.mix', null, 'Mix — a new song each level'), 'mix'));
     for (const s of SONGS) ui.song.appendChild(new Option(`${songName(s)} · ${s.ru}`, s.id));
     ui.song.value = st.song;
   }
@@ -1183,7 +1215,8 @@ function render(){
   if (!st.musicOn || st.source === 'off') status = tr('st.fxOnly', null, 'Effects only');
   else if (st.phase === 'paused') status = tr('st.paused', null, 'Paused');
   else if ((st.phase === 'menu' || st.phase === 'over') && !st.preview) status = tr('st.title', null, 'Title theme');
-  else if (st.source === 'chain') status = tr('st.chain', { level: st.level, i: STYLES.indexOf(s) + 1, n: STYLES.length },
+  else if (st.source === 'chain') status = shuffling() ? tr('st.shuffle', { level: st.level }, `Level ${st.level} · shuffle`)
+    : tr('st.chain', { level: st.level, i: STYLES.indexOf(s) + 1, n: STYLES.length },
     `Level ${st.level} · remix ${STYLES.indexOf(s) + 1}/${STYLES.length}`);
   else status = tr('st.locked', null, 'Locked');
   ui.status.textContent = status;
@@ -1193,7 +1226,8 @@ function render(){
   ui.play.setAttribute('aria-label', st.musicOn ? tr('music.turnOff', null, 'Turn music off') : tr('music.turnOn', null, 'Turn music on'));
   ui.select.value = st.source;
   if (ui.song) ui.song.value = st.song;
-  ui.level.disabled = st.source !== 'chain' && st.song !== 'mix';
+  ui.level.value = st.levelMode;
+  ui.level.disabled = st.source !== 'chain';
   ui.eq.classList.toggle('live', playing && !st.muted);
 }
 

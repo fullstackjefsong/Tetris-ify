@@ -66,7 +66,7 @@ const inkOf = (page, sel) => page.evaluate(sel => {
   await page.mouse.move(5, 5);
   await page.waitForTimeout(500);
   ok('leaving the card returns to the title theme', await page.evaluate(() => window.TetrisifyAudio.state().style) === 'tundra');
-  ok('the song row lists Mix + 5 songs', await page.locator('.t-song').count() === 6);
+  ok('the song row lists all 5 songs (no Mix entry)', await page.locator('.t-song').count() === 5);
   await page.hover('.t-song[data-id="volga"]');
   await page.waitForTimeout(500);
   ok('hovering a song chip auditions that song in the title remix', await page.evaluate(() => {
@@ -106,6 +106,7 @@ const inkOf = (page, sel) => page.evaluate(sel => {
     opt: [...document.querySelectorAll('#trackSelect option')].map(o => o.textContent).join('|'),
     song: document.querySelector('.t-song[data-id="volga"] b').textContent,
     songOpt: [...document.querySelectorAll('#songSelect option')].map(o => o.textContent).join('|'),
+    lvl: [...document.querySelectorAll('#levelTrackBehavior option')].map(o => o.textContent).join('|'),
     sound: document.getElementById('btnSound').textContent, hold: document.querySelector('#holdCard h2').textContent
   }));
   ok('the title-screen toggle switches to Simplified Chinese and saves it',
@@ -115,7 +116,8 @@ const inkOf = (page, sel) => page.evaluate(sel => {
     zh.card === '雪花水晶球' && zh.auto === '自动混音' && zh.opt.includes('月下上海') && zh.sound === '声音' && zh.hold === '暂存',
     JSON.stringify(zh));
   ok('song names are translated on the title chips and in the sidebar list',
-    zh.song === '伏尔加船夫曲' && zh.songOpt.includes('黑眼睛') && zh.songOpt.includes('串烧'), JSON.stringify(zh));
+    zh.song === '伏尔加船夫曲' && zh.songOpt.includes('黑眼睛') && zh.songOpt.includes('三套车') &&
+    zh.lvl.includes('随机换歌 + 风格'), JSON.stringify(zh));
   await page.click('#tSettings [data-lang="en"]');
   ok('the Settings language switch returns to English', await page.evaluate(() =>
     document.documentElement.lang === 'en' && localStorage.getItem('tetrisify-lang') === 'en' &&
@@ -258,14 +260,25 @@ const inkOf = (page, sel) => page.evaluate(sel => {
   ok('every song has two 8-bar sections with chords for every bar', songData.length === 5 && songData.every(s => s.ok),
     JSON.stringify(songData));
   const mix = await page.evaluate(async () => {
-    const A = window.TetrisifyAudio, seen = [];
-    A.setSong('mix'); A.gameStart();
-    for (let l = 1; l <= 5; l++){ A.levelUp(l); seen.push(A.state().song); }
+    const A = window.TetrisifyAudio, sel = document.getElementById('levelTrackBehavior');
+    const pickMode = m => { sel.value = m; sel.dispatchEvent(new Event('change')); };
+    const opts = [...sel.options].map(o => o.value).join(',');
+    A.setSource('chain'); A.setSong('kalinka'); pickMode('shuffle');
+    A.gameStart();
+    const seen = [], styles = [];
+    for (let l = 1; l <= 5; l++){ A.levelUp(l); seen.push(A.state().song); styles.push(A.state().style); }
+    const saved = localStorage.getItem('tetrisify-level-mode');
+    pickMode('every'); A.levelUp(6);
+    const cycled = A.state().song;
     A.setSong('korobeiniki');
-    return { seen, levelOn: !document.getElementById('levelTrackBehavior').disabled };
+    return { opts, seen, styles, saved, cycled, songOpts: [...document.querySelectorAll('#songSelect option')].map(o => o.value) };
   });
-  ok('Song mix plays a different song each level', new Set(mix.seen).size === 5, JSON.stringify(mix));
-  ok('the level-up option stays available in Song mix', mix.levelOn);
+  ok('On level-up offers Cycle styles, Shuffle songs + styles and Stay on this track', mix.opts === 'every,shuffle,off', mix.opts);
+  ok('Shuffle songs + styles starts on the chosen song, then changes song and style every level',
+    mix.seen[0] === 'kalinka' && new Set(mix.seen).size === 5 && mix.styles.every((s, i) => !i || s !== mix.styles[i - 1]) &&
+    mix.saved === 'shuffle', JSON.stringify(mix));
+  ok('Cycle styles goes back to the chosen song', mix.cycled === 'kalinka', JSON.stringify(mix));
+  ok('the song list holds only songs', mix.songOpts.length === 5 && !mix.songOpts.includes('mix'), JSON.stringify(mix));
   ok('the now-playing line names the song', (await page.textContent('#musicGenre')).startsWith('Korobeiniki ·'),
     await page.textContent('#musicGenre'));
   const songLevels = await page.evaluate(async () => {

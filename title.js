@@ -244,15 +244,15 @@ const songsEl = $('tSongs');
 const chips = [];
 function buildSongs(){
   const a = A(); if (!a || !songsEl) return;
-  for (const s of [null].concat(a.songs)){
-    const id = s ? s.id : 'mix';
+  for (const s of a.songs){
+    const id = s.id;
     const b = document.createElement('button');
     b.className = 't-song'; b.type = 'button'; b.dataset.id = id;
     b.innerHTML = '<b></b><span></span>';
     b._song = s;
-    // hovering a song auditions it in the title remix; Mix keeps the title theme
-    b.addEventListener('pointerenter', () => hoverSong(s && id));
-    b.addEventListener('focus', () => hoverSong(s && id));
+    // hovering a song auditions it in the title remix
+    b.addEventListener('pointerenter', () => hoverSong(id));
+    b.addEventListener('focus', () => hoverSong(id));
     b.addEventListener('pointerleave', () => hoverSong(null));
     b.addEventListener('blur', () => hoverSong(null));
     b.addEventListener('click', () => { a.setSong(id); a.sfx('ui'); paintSongs(); });
@@ -264,9 +264,9 @@ function buildSongs(){
 function labelSongs(){
   for (const b of chips){
     const s = b._song;
-    b.firstChild.textContent = s ? (I18N ? I18N.song(s) : s.name) : tr('song.mixChip', null, 'Song mix');
-    b.lastChild.textContent = s ? s.ru : '↻';
-    b.title = s ? tr('song.oneTip', null, 'Play only this song') : tr('song.mixTip', null, 'A new song every level');
+    b.firstChild.textContent = I18N ? I18N.song(s) : s.name;
+    b.lastChild.textContent = s.ru;
+    b.title = tr('song.oneTip', null, 'Play this song');
   }
 }
 let songTimer;
