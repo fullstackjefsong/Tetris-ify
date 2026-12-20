@@ -66,6 +66,20 @@ const inkOf = (page, sel) => page.evaluate(sel => {
   await page.mouse.move(5, 5);
   await page.waitForTimeout(500);
   ok('leaving the card returns to the title theme', await page.evaluate(() => window.TetrisifyAudio.state().style) === 'tundra');
+  ok('the song row lists Mix + 5 songs', await page.locator('.t-song').count() === 6);
+  await page.hover('.t-song[data-id="volga"]');
+  await page.waitForTimeout(500);
+  ok('hovering a song chip auditions that song in the title remix', await page.evaluate(() => {
+    const s = window.TetrisifyAudio.state(); return s.song === 'volga' && s.style === 'tundra'; }));
+  await page.click('.t-song[data-id="kalinka"]');
+  await page.mouse.move(5, 5);
+  await page.waitForTimeout(500);
+  ok('picking a song selects it, saves it and keeps playing it', await page.evaluate(() => {
+    const s = window.TetrisifyAudio.state();
+    return s.songSel === 'kalinka' && s.song === 'kalinka' && localStorage.getItem('tetrisify-song') === 'kalinka' &&
+      document.querySelector('.t-song.sel').dataset.id === 'kalinka' && document.getElementById('songSelect').value === 'kalinka';
+  }));
+  await page.click('.t-song[data-id="korobeiniki"]');
   await page.click('#tSettingsBtn');
   await page.click('[data-fx="subtle"]');
   ok('the effects setting is saved', await page.evaluate(() => localStorage.getItem('tetrisify-fx')) === 'subtle');
@@ -90,6 +104,8 @@ const inkOf = (page, sel) => page.evaluate(sel => {
     auto: document.querySelector('.t-card[data-id="chain"] b').textContent,
     seg: document.querySelector('#tSettings [data-lang="zh"]').classList.contains('on'),
     opt: [...document.querySelectorAll('#trackSelect option')].map(o => o.textContent).join('|'),
+    song: document.querySelector('.t-song[data-id="volga"] b').textContent,
+    songOpt: [...document.querySelectorAll('#songSelect option')].map(o => o.textContent).join('|'),
     sound: document.getElementById('btnSound').textContent, hold: document.querySelector('#holdCard h2').textContent
   }));
   ok('the title-screen toggle switches to Simplified Chinese and saves it',
@@ -98,6 +114,8 @@ const inkOf = (page, sel) => page.evaluate(sel => {
   ok('remix names, the soundtrack list and the game HUD are translated',
     zh.card === '雪花水晶球' && zh.auto === '自动混音' && zh.opt.includes('月下上海') && zh.sound === '声音' && zh.hold === '暂存',
     JSON.stringify(zh));
+  ok('song names are translated on the title chips and in the sidebar list',
+    zh.song === '伏尔加船夫曲' && zh.songOpt.includes('黑眼睛') && zh.songOpt.includes('串烧'), JSON.stringify(zh));
   await page.click('#tSettings [data-lang="en"]');
   ok('the Settings language switch returns to English', await page.evaluate(() =>
     document.documentElement.lang === 'en' && localStorage.getItem('tetrisify-lang') === 'en' &&
@@ -232,6 +250,32 @@ const inkOf = (page, sel) => page.evaluate(sel => {
   ok('a level-up switches to a new remix', JSON.stringify(before) !== JSON.stringify(after),
     JSON.stringify(before) + ' → ' + JSON.stringify(after));
   ok('the now-playing label updates', (await page.textContent('#musicTrack')).trim().length > 0);
+
+  const songData = await page.evaluate(() => window.TetrisifyAudio.songs.map(s => ({ id: s.id,
+    ok: ['A', 'B'].every(k => s.sec[k].steps === 128 && s.sec[k].chords.length === 8 &&
+      s.sec[k].chords.every(c => c.length >= 1 && c.length <= 2 && c.every(x => x && x.root != null)) &&
+      Object.keys(s.sec[k].ev).length > 8) })));
+  ok('every song has two 8-bar sections with chords for every bar', songData.length === 5 && songData.every(s => s.ok),
+    JSON.stringify(songData));
+  const mix = await page.evaluate(async () => {
+    const A = window.TetrisifyAudio, seen = [];
+    A.setSong('mix'); A.gameStart();
+    for (let l = 1; l <= 5; l++){ A.levelUp(l); seen.push(A.state().song); }
+    A.setSong('korobeiniki');
+    return { seen, levelOn: !document.getElementById('levelTrackBehavior').disabled };
+  });
+  ok('Song mix plays a different song each level', new Set(mix.seen).size === 5, JSON.stringify(mix));
+  ok('the level-up option stays available in Song mix', mix.levelOn);
+  ok('the now-playing line names the song', (await page.textContent('#musicGenre')).startsWith('Korobeiniki ·'),
+    await page.textContent('#musicGenre'));
+  const songLevels = await page.evaluate(async () => {
+    const A = window.TetrisifyAudio, out = {};
+    for (const s of ['kalinka', 'darkeyes', 'volga', 'troika'])
+      for (const id of ['folk', 'lofi', 'hyper']) out[`${s}/${id}`] = await A.renderOffline(id, 6, { song: s });
+    return out;
+  });
+  for (const [k, v] of Object.entries(songLevels))
+    ok(`"${k}" is audible and does not clip`, v.peak > 0.01 && v.peak < 1, JSON.stringify(v));
 
   const levels = await page.evaluate(async () => {
     const A = window.TetrisifyAudio, out = {};

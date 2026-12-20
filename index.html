@@ -425,7 +425,9 @@
         <button class="music-control primary" id="musicPlay" type="button" aria-label="Turn music off">❚❚</button>
         <button class="music-control" id="musicNext" type="button" aria-label="Next remix" data-i18n-aria="remix.next">⏭</button>
       </div>
-      <label class="music-source-label" for="trackSelect" data-i18n="soundtrack">Soundtrack</label>
+      <label class="music-source-label" for="songSelect" data-i18n="song">Song</label>
+      <select class="music-select" id="songSelect" aria-label="Choose the song" data-i18n-aria="song.choose"></select>
+      <label class="music-source-label" for="trackSelect" data-i18n="remixStyle">Remix style</label>
       <select class="music-select" id="trackSelect" aria-label="Choose the soundtrack" data-i18n-aria="soundtrack.choose"></select>
       <div class="music-level">
         <label for="levelTrackBehavior" data-i18n="onLevelUp">On level-up</label>
@@ -457,7 +459,9 @@
     <div class="t-sub" id="tSub" aria-label="Stack the blocks. Remix the classic." data-i18n-aria="t.sub"></div>
     <div class="t-panel">
       <button id="tPlay" class="t-play" type="button"><span data-i18n="t.play">PLAY</span><kbd>Enter</kbd></button>
-      <div class="t-label" data-i18n="soundtrack">Soundtrack</div>
+      <div class="t-label" data-i18n="song">Song</div>
+      <div class="t-songs" id="tSongs" aria-label="Choose the song" data-i18n-aria="song.choose"></div>
+      <div class="t-label" data-i18n="remixStyle">Remix style</div>
       <div class="t-cards" id="tCards" aria-label="Choose a remix" data-i18n-aria="t.chooseRemix"></div>
       <div class="t-row">
         <div class="t-stats"><span><span data-i18n="t.best">Best</span><b id="tBest">0</b></span><span id="tLast"></span></div>
@@ -743,11 +747,12 @@ function paintCombo(bump, fire){
 }
 function showLevelCard(){
   const A = audio(), st = A && A.state(), s = st && st.style ? A.styles.find(x => x.id === st.style) : null;
+  const song = st && st.song ? A.songs.find(x => x.id === st.song) : null;
   const el = $('levelCard');
   const sl = s && (I18N ? I18N.style(s) : s);
   $('lcLevel').textContent = tr('lc.level', { n: level });
   $('lcName').textContent = sl ? sl.name : tr('lc.up');
-  $('lcGenre').textContent = sl ? tr('lc.genre', { genre: sl.genre }) : tr('lc.faster');
+  $('lcGenre').textContent = sl ? (song ? (I18N ? I18N.song(song) : song.name) + ' · ' : '') + tr('lc.genre', { genre: sl.genre }) : tr('lc.faster');
   el.style.setProperty('--c1', s ? s.colors[0] : '#6ee7ff');
   el.style.setProperty('--c2', s ? s.colors[1] : '#a78bfa');
   if (fxMode !== 'off'){ el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }

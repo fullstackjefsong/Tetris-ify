@@ -101,6 +101,19 @@ html.psy .t-card{background:rgba(10,8,26,.4)}
   padding:3px 7px;border-radius:6px;background:rgba(6,16,24,.18);vertical-align:3px}
 
 .t-label{font-size:calc(11px * var(--tz));letter-spacing:.24em;text-transform:uppercase;color:rgba(232,236,248,.45);align-self:flex-start}
+/* song chips: one scrollable row, so the list can grow without crowding the panel */
+.t-songs{display:flex;gap:calc(7px * var(--tz));width:100%;overflow-x:auto;scrollbar-width:none;
+  padding:2px 0 4px;margin-top:calc(-4px * var(--tz));mask-image:linear-gradient(90deg,#000 92%,transparent)}
+.t-songs::-webkit-scrollbar{display:none}
+.t-song{flex:0 0 auto;cursor:pointer;font:inherit;color:rgba(232,236,248,.75);text-align:left;
+  padding:calc(6px * var(--tz)) calc(13px * var(--tz));border-radius:999px;
+  background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.1);
+  transition:background .2s,border-color .2s,color .2s,transform .18s}
+.t-song b{font-size:calc(12px * var(--tz));font-weight:700}
+.t-song span{font-size:calc(10.5px * var(--tz));color:rgba(232,236,248,.45);margin-left:calc(7px * var(--tz))}
+.t-song:hover,.t-song:focus-visible{outline:none;color:#fff;background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.28);transform:translateY(-2px)}
+.t-song.sel{color:#061018;background:linear-gradient(92deg,#67e8f9,#a78bfa);border-color:transparent}
+.t-song.sel span{color:rgba(6,16,24,.6)}
 .t-cards{display:grid;grid-template-columns:repeat(5,1fr);gap:calc(8px * var(--tz));width:100%}
 .t-card{
   --c1:#6ee7ff;--c2:#a78bfa;

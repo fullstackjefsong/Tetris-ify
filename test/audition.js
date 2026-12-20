@@ -195,7 +195,7 @@ const SFX_LIMITS = {
   reward:   { sharp: [0, 1.6], presence: [-99, 3],  hiBurst: [-99, 0] }
 };
 
-async function run({ quick = false, write = !quick } = {}){
+async function run({ quick = false, write = !quick, song } = {}){
   const browser = await chromium.launch();
   const page = await browser.newPage();
   await page.goto('file://' + path.join(__dirname, '..', 'index.html'));
@@ -208,7 +208,7 @@ async function run({ quick = false, write = !quick } = {}){
   const secs = quick ? 24 : 60, res = {};
   if (write) fs.mkdirSync(OUT, { recursive: true });
   for (const id of STYLES){
-    const d = decode(await page.evaluate(([id, s]) => window.TetrisifyAudio.renderOffline(id, s, { pcm:true, level:3 }), [id, secs]));
+    const d = decode(await page.evaluate(([id, s, song]) => window.TetrisifyAudio.renderOffline(id, s, { pcm:true, level:3, song }), [id, secs, song]));
     res[id] = analyze(d.L, d.R, d.sr);
     if (write) wav(path.join(OUT, `remix-${STYLES.indexOf(id) + 1}-${id}.wav`), d.L, d.R, d.sr);
   }
@@ -250,7 +250,8 @@ function print({ res, sfx, ref, problems }){
 
 module.exports = { run, print };
 if (require.main === module){
-  run({ quick: process.argv.includes('--quick') }).then(r => {
+  const songArg = process.argv.find(a => a.startsWith('--song='));
+  run({ quick: process.argv.includes('--quick'), song: songArg && songArg.slice(7) }).then(r => {
     print(r);
     if (!process.argv.includes('--quick')) console.log('\nWAVs written to ' + OUT);
     process.exitCode = r.problems.length ? 1 : 0;

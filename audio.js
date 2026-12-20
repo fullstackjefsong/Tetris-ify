@@ -1,8 +1,8 @@
 /* Tetris-ify audio — everything is synthesized at runtime with the Web Audio API.
-   No samples, no network. The soundtrack is "Korobeiniki" (Russian folk song, 1861,
-   public domain), re-arranged into a chain of remixes: every level Tetris-ifies the
-   tune into a new style. Sound effects are tuned to the chord that is playing, so
-   your moves land in key with the music. */
+   No samples, no network. The songs are public-domain Russian classics (Korobeiniki,
+   Kalinka, Dark Eyes, Volga Boatmen, Troika); any song plays in any remix style, and
+   every level can Tetris-ify the tune into a new style. Sound effects are tuned to
+   the chord that is playing, so your moves land in key with the music. */
 (() => {
 'use strict';
 
@@ -28,19 +28,122 @@ const B_MEL = [
 ];
 const A_CH = ['Am/E','Am','E/G#','Am','Dm','C','E','Am'];
 const B_CH = ['Am','E','Am','E','Am','E','Am','E'];
+
+/* More public-domain Russian classics. Every song is set in A minor with two 8-bar
+   sections, so every remix style and the in-key sound effects fit any song.
+   A chord entry like 'E Am' changes chord halfway through the bar. */
+const KALINKA = {   // Ivan Larionov, 1860: the fast chorus, then the slow "под сосною" verse
+  A: [[
+    ['D5',4],['B4',2],['C5',2],['D5',4],['B4',2],['C5',2],
+    ['D5',4],['C5',2],['B4',2],['A4',4],['E5',4],
+    ['D5',3],['C5',1],['B4',2],['C5',2],['D5',4],['B4',2],['C5',2],
+    ['D5',4],['C5',2],['B4',2],['A4',4],['E5',4],
+    ['D5',4],['B4',2],['C5',2],['D5',4],['B4',2],['C5',2],
+    ['D5',4],['C5',2],['B4',2],['A4',4],['E5',4],
+    ['D5',3],['C5',1],['B4',2],['C5',2],['D5',4],['B4',2],['C5',2],
+    ['D5',4],['C5',2],['B4',2],['A4',4],['E5',4]
+  ], ['E','E Am','Dm E','E Am','E','E Am','Dm E','E Am']],
+  B: [[
+    ['A5',8],['G5',8],
+    ['E5',2],['G5',2],['F5',2],['E5',1],['C5',1],['C5',4],['G4',4],
+    ['E5',2],['G5',2],['F5',2],['E5',1],['D5',1],['C5',4],['G4',4],
+    ['G4',4],['A4',2],['B4',2],['D5',2],['C5',2],['B4',2],['A4',2],
+    ['G4',4],['G5',4],['G5',8],
+    ['E5',2],['G5',2],['F5',2],['E5',1],['C5',1],['C5',4],['G4',4],
+    ['G4',4],['A4',2],['B4',2],['D5',2],['C5',2],['B4',2],['A4',2],
+    ['G4',4],['G5',4],['E5',8]
+  ], ['Am G','C','G C','G','G','C','G','G E']]
+};
+const DARK_EYES = {   // Очи чёрные (Florian Hermann, 1884), in the 4/4 gypsy-jazz feel
+  A: [[
+    ['F4',3],['E4',1],['E4',4],[null,4],['D#4',2],['E4',2],
+    ['F4',3],['E4',1],['E4',4],[null,4],['E4',2],['A4',2],
+    ['A4',3],['G#4',1],['A4',4],[null,4],['B4',2],['C5',2],
+    ['B4',3],['A4',1],['A4',4],[null,4],['C5',2],['D5',2],
+    ['C5',3],['B4',1],['B4',4],[null,4],['B4',2],['C5',2],
+    ['B4',3],['A4',1],['A4',4],[null,4],['D#4',2],['E4',2],
+    ['F4',3],['E4',1],['E4',4],[null,4],['B3',2],['E4',2],
+    ['D4',3],['C#4',1],['C4',8],['D#4',2],['E4',2]
+  ], ['E','Am','E','Am','Dm','Am','E','Am']],
+  B: [[
+    ['F4',3],['E4',1],['E4',4],[null,4],['D#4',2],['E4',2],
+    ['F4',3],['E4',1],['E4',4],[null,4],['E4',2],['A4',2],
+    ['A4',3],['G#4',1],['A4',4],[null,4],['B4',2],['C5',2],
+    ['B4',3],['A4',1],['A4',4],[null,4],['C5',2],['D5',2],
+    ['C5',3],['B4',1],['B4',4],[null,4],['B4',2],['C5',2],
+    ['B4',3],['A4',1],['A4',4],[null,4],['D#4',2],['E4',2],
+    ['F4',3],['E4',1],['E4',4],[null,4],['B4',2],['C5',1],['C5',1],
+    ['B4',3],['A4',1],['A4',12]
+  ], ['E','Am','E','Am','Dm','Am','E','Am']]
+};
+const VOLGA = {   // Эй, ухнем! (Balakirev's collection, 1866)
+  A: [[
+    ['C5',2],['A4',2],['D5',4],['A4',8],
+    ['C5',2],['A4',2],['D5',4],['A4',8],
+    ['C5',4],['F5',4],['E5',2],['F5',1],['E5',1],['D5',4],
+    ['C5',2],['A4',2],['D5',4],['A4',8],
+    ['C5',2],['A4',2],['D5',4],['A4',8],
+    ['C5',2],['A4',2],['D5',4],['A4',8],
+    ['C5',4],['F5',4],['E5',2],['F5',1],['E5',1],['D5',4],
+    ['C5',2],['A4',2],['D5',4],['A4',8]
+  ], ['Am','Am G','Dm Am','Am','Am','Am G','Dm Am','Am']],
+  B: [[
+    ['C5',6],['C5',2],['C5',2],['A#4',2],['A4',2],['G4',2],
+    ['F4',4],['C5',4],['A4',8],
+    ['C5',6],['C5',2],['C5',2],['A#4',2],['A4',2],['G4',2],
+    ['F4',4],['C5',4],['A4',8],
+    ['D5',4],['D5',2],['D5',2],['A4',4],['A4',4],
+    ['F5',4],['E5',2],['D5',2],['C5',4],['A4',4],
+    ['D5',4],['F5',4],['E5',2],['F5',1],['E5',1],['D5',4],
+    ['C5',2],['A4',2],['D5',4],['A4',8]
+  ], ['F C','Dm F','F C','Dm Am','Dm','F Am','Dm E','Am']]
+};
+const TROIKA = {   // Тройка, traditional Russian dance tune
+  A: [[
+    ['A4',2],['E5',4],['D5',2],['C5',4],['B4',4],
+    ['A4',4],['G#4',4],['A4',4],['E4',4],
+    ['E4',2],['E5',4],['D5',2],['C5',4],['B4',4],
+    ['A4',4],['G#4',4],['A4',8],
+    ['G4',2],['G5',4],['F5',2],['F5',4],['E5',4],
+    [null,2],['E5',4],['D5',2],['D5',4],['C5',4],
+    ['C5',2],['B4',2],['C5',2],['D5',2],['E5',4],['E4',4],
+    ['C5',4],['B4',4],['A4',8]
+  ], ['Am','E Am','Am','E Am','G C','Am Dm','Dm E','E Am']],
+  B: [[
+    ['C5',3],['B4',1],['C5',3],['B4',1],['C5',4],['A4',4],
+    ['B4',4],['B4',4],['B4',4],['G#4',4],
+    ['A4',8],['B4',2],['C5',2],['B4',2],['A4',2],
+    ['G#4',8],['E4',8],
+    ['C5',3],['B4',1],['C5',3],['B4',1],['C5',4],['B4',2],['C5',2],
+    ['D5',4],['D5',4],['D5',4],['C5',2],['B4',2],
+    ['C5',4],['E5',4],['B4',4],['E5',4],
+    ['A4',3],['B4',1],['A4',3],['G#4',1],['A4',8]
+  ], ['Am','E','Am B7','E','Am','Dm E','Am E','E Am']]
+};
+
 const CHORDS = {
   Am:{ root:9, tri:[0,3,7], ext:[0,3,7,10,14] },
   E: { root:4, tri:[0,4,7], ext:[0,4,7,10] },
   Dm:{ root:2, tri:[0,3,7], ext:[0,3,7,10,14] },
-  C: { root:0, tri:[0,4,7], ext:[0,4,7,11,14] }
+  C: { root:0, tri:[0,4,7], ext:[0,4,7,11,14] },
+  G: { root:7, tri:[0,4,7], ext:[0,4,7,10,14] },
+  F: { root:5, tri:[0,4,7], ext:[0,4,7,11,14] },
+  B7:{ root:11, tri:[0,4,7], ext:[0,4,7,10] }
 };
 const parseChord = s => { const [n, b] = s.split('/'); return { ...CHORDS[n], name:s, bass: b ? PC[b] : CHORDS[n].root }; };
 function section(mel, chords){
   const ev = {}; let s = 0;
   for (const [n, len] of mel){ if (n) ev[s] = { m: midi(n), len }; s += len; }
-  return { ev, chords: chords.map(parseChord) };
+  return { ev, steps: s, chords: chords.map(c => c.split(' ').map(parseChord)) };
 }
-const SEC = { A: section(A_MEL, A_CH), B: section(B_MEL, B_CH) };
+const song = (id, name, ru, year, d) => ({ id, name, ru, year, sec: { A: section(...d.A), B: section(...d.B) } });
+const SONGS = [
+  song('korobeiniki', 'Korobeiniki', 'Коробейники', 1861, { A: [A_MEL, A_CH], B: [B_MEL, B_CH] }),
+  song('kalinka', 'Kalinka', 'Калинка', 1860, KALINKA),
+  song('darkeyes', 'Dark Eyes', 'Очи чёрные', 1884, DARK_EYES),
+  song('volga', 'Volga Boatmen', 'Эй, ухнем!', 1866, VOLGA),
+  song('troika', 'Troika', 'Тройка', null, TROIKA)
+];
 // mel: melody plays, harm: add a harmony line, e: energy (1 = light, 2 = full groove)
 const FORM = [
   { s:'A', mel:1, harm:0, e:1 },
@@ -82,7 +185,7 @@ function folkStep(c, b, V, D){
   // accordion: soft oom-pah bass and breathy chord swells
   const bass = bassOf(ch, 40);
   if (sb === 0) V.reed(b, t, bass, sd * 3.5, .17, { pan:-.05 });
-  if (sb === 8) V.reed(b, t, bass - 5, sd * 3.5, .15, { pan:-.05 });
+  if (sb === 8) V.reed(b, t, c.split ? bass : bass - 5, sd * 3.5, .15, { pan:-.05 });
   if (sb === 4 || sb === 12) for (const m of voicing(ch, 57, ch.tri)) V.reed(b, t, m, sd * 2.2, .08, { pan:-.18, send:.25 });
   if (form.e > 1){
     if (sb === 0 || sb === 8) D.frame(b, t, .34);
@@ -96,7 +199,7 @@ function lofiStep(c, b, V, D){
   const lazy = .016;
   if (ev) V.ep(b, t + lazy, ev.m, ev.len * sd * .95, .3, { pan:.1, send:.28, echo:.2 });
   if (harm != null) V.ep(b, t + lazy, harm, ev.len * sd * .95, .11, { pan:-.15, send:.28 });
-  if (sb === 0) voicing(ch, 48, ch.ext).forEach((m, i) => V.ep(b, t + i * .02, m, sd * 15, .115, { pan:-.1, send:.32 }));
+  if (c.chg) voicing(ch, 48, ch.ext).forEach((m, i) => V.ep(b, t + i * .02, m, sd * (c.span - 1), .115, { pan:-.1, send:.32 }));
   if (!form.mel && (sb === 6 || sb === 10 || sb === 14)){
     const tones = voicing(ch, 72, ch.tri);
     V.ep(b, t + lazy, tones[((sb - 6) / 4) % 3], sd * 3, .12, { pan:.2, send:.38, echo:.32 });
@@ -104,7 +207,7 @@ function lofiStep(c, b, V, D){
   const bass = bassOf(ch, 36);
   if (sb === 0) V.bass(b, t, bass, sd * 5, .4, { wave:'sine', cut:320, grit:0 });
   if (sb === 7 && form.e > 1) V.bass(b, t, bass, sd * 2, .3, { wave:'sine', cut:320, grit:0 });
-  if (sb === 10) V.bass(b, t, bass + 7, sd * 4, .32, { wave:'sine', cut:320, grit:0 });
+  if (sb === 10) V.bass(b, t, c.split ? bass : bass + 7, sd * 4, .32, { wave:'sine', cut:320, grit:0 });
   if (sb === 0 || sb === 10) D.kick(b, t, .5, { f0:100, f1:45, decay:.32 });
   if (form.e > 1){ if (sb === 4 || sb === 12) D.snare(b, t, .16, { tone:1000, decay:.2, send:.25 }); }
   else if (sb === 12) D.snare(b, t, .06, { tone:1300, decay:.08 });
@@ -115,7 +218,7 @@ function lofiStep(c, b, V, D){
 
 function neonStep(c, b, V, D){
   const { t, sd, sb, ch, form, ev, harm } = c;
-  if (sb === 0) V.pad(b, t, voicing(ch, 52, ch.tri).concat(rootIn(ch.root, 52) + 12), sd * 16, .16, { cut:1500, atk:.6, rel:1.2 });
+  if (c.chg) V.pad(b, t, voicing(ch, 52, ch.tri).concat(rootIn(ch.root, 52) + 12), sd * c.span, .16, { cut:1500, atk:.6, rel:1.2 });
   if (sb % 4 === 0){ const p = b.pad.gain; p.setValueAtTime(.55, t); p.setTargetAtTime(1, t + .01, sd * 1.4); }   // gentle pump
   const tones = voicing(ch, 64, ch.tri); tones.push(tones[0] + 12);
   if (sb % 2 === 0) V.pluck(b, t, tones[[0,1,2,3,2,1,2,3][(sb / 2) % 8]], sd * 1.6, form.e > 1 ? .065 : .05, { pan: sb % 4 ? .25 : -.25, send:.3, echo:.35 });
@@ -149,8 +252,8 @@ function tundraStep(c, b, V, D){
   const { t, sd, sb, ch, form, ev, harm } = c;
   if (ev) V.bell(b, t, ev.m, ev.len * sd, .15, { pan:.15, send:.7, decay:2.2, index:.7, ratio:2 });
   if (harm != null) V.bell(b, t, harm, ev.len * sd, .055, { pan:-.25, send:.7, decay:2, index:.6, ratio:2 });
-  if (sb === 0) V.pad(b, t, voicing(ch, 48, ch.ext), sd * 16, .15, { cut:1400, atk:1, rel:2 });
-  if (sb === 0) V.bass(b, t, bassOf(ch, 36), sd * 15, .28, { wave:'sine', cut:260, sus:.9, grit:0 });
+  if (c.chg) V.pad(b, t, voicing(ch, 48, ch.ext), sd * c.span, .15, { cut:1400, atk:1, rel:2 });
+  if (c.chg) V.bass(b, t, bassOf(ch, 36), sd * (c.span - 1), .28, { wave:'sine', cut:260, sus:.9, grit:0 });
   if (!form.mel && (sb === 0 || sb === 6 || sb === 10)) V.bell(b, t, voicing(ch, 76, ch.tri)[sb % 3], sd * 4, .07, { pan:.3, send:.8, decay:2.5, index:.6, ratio:2 });
   if (form.e > 1){
     if (sb === 0 || sb === 8) D.kick(b, t, .24, { f0:85, f1:40, decay:.5 });
@@ -167,7 +270,7 @@ function hyperStep(c, b, V, D){
     V.bell(b, t, ev.m + 12, ev.len * sd, .022, { send:.5, decay:.8, index:.5, ratio:2 });
   }
   if (harm != null) V.ep(b, t, harm, ev.len * sd * .95, .1, { pan:-.25, send:.4 });
-  if (sb === 0) V.pad(b, t, voicing(ch, 52, ch.ext), sd * 16, .16, { cut:1600, atk:.8, rel:1.4 });
+  if (c.chg) V.pad(b, t, voicing(ch, 52, ch.ext), sd * c.span, .16, { cut:1600, atk:.8, rel:1.4 });
   if (sb === 0 || sb === 8) V.bass(b, t, bassOf(ch, 36), sd * 7.6, .32, { wave:'triangle', cut:260, grit:.4, sus:.85 });
   if (!form.mel && sb % 2 === 0) V.ep(b, t, voicing(ch, 72, ch.tri)[(sb / 2) % 3], sd * 2, .1, { pan:.25, send:.5, echo:.3 });
   for (let k = 0; k < 2; k++){
@@ -197,7 +300,7 @@ function cpopStep(c, b, V, D){
     pentaRun(69, 7, true).forEach((m, i) => V.ks(b, t + i * sd * .5, m, sd * 2, .1 + i * .012, { pan:.3 - i * .06, send:.5, bright:.4 }));
   const bass = bassOf(ch, 36);
   if (sb === 0) V.bass(b, t, bass, sd * 7, .34, { wave:'sine', cut:300, grit:0 });
-  if (sb === 8) V.bass(b, t, bass + 7, sd * 7, .28, { wave:'sine', cut:300, grit:0 });
+  if (sb === 8) V.bass(b, t, c.split ? bass : bass + 7, sd * 7, .28, { wave:'sine', cut:300, grit:0 });
   if (form.e > 1){
     if (sb === 0 || sb === 10) D.kick(b, t, .4, { f0:95, f1:44, decay:.32 });
     if (sb === 4 || sb === 12) D.snare(b, t, .1, { tone:900, decay:.22, send:.45 });
@@ -213,7 +316,7 @@ function kpopStep(c, b, V, D){
     V.bell(b, t, ev.m + 12, ev.len * sd, .018, { send:.45, decay:.7, index:.45, ratio:2 });
   }
   if (harm != null) V.pluck(b, t, harm, ev.len * sd, .05, { pan:-.3, send:.35 });
-  if (sb === 0) V.pad(b, t, voicing(ch, 52, ch.ext), sd * 16, .13, { cut:1700, atk:.3, rel:.8 });
+  if (c.chg) V.pad(b, t, voicing(ch, 52, ch.ext), sd * c.span, .13, { cut:1700, atk:.3, rel:.8 });
   if (form.e > 1 && sb % 4 === 0){ const p = b.pad.gain; p.setValueAtTime(.4, t); p.setTargetAtTime(1, t + .01, sd * 1.2); }
   if (form.e > 1 && sb % 4 === 2) for (const m of voicing(ch, 60, ch.tri)) V.pluck(b, t, m, sd * 1.4, .042, { pan:.22, send:.3, echo:.2 });
   if (!form.mel && sb % 2 === 0) V.pluck(b, t, voicing(ch, 69, ch.tri)[[0,1,2,1][(sb / 2) % 4]] + 12, sd * 1.5, .05, { pan:-.2, send:.4, echo:.3 });
@@ -236,11 +339,11 @@ function xmasStep(c, b, V, D){
     V.ep(b, t, ev.m - 12, ev.len * sd * .9, .07, { pan:.05, send:.4 });
   }
   if (harm != null) V.bell(b, t, harm, ev.len * sd, .05, { pan:-.25, send:.55, decay:1.4, index:.3, ratio:4 });
-  if (sb === 0) V.pad(b, t, voicing(ch, 52, ch.tri).concat(rootIn(ch.root, 52) + 12), sd * 16, .13, { cut:1200, atk:.7, rel:1.4 });
+  if (c.chg) V.pad(b, t, voicing(ch, 52, ch.tri).concat(rootIn(ch.root, 52) + 12), sd * c.span, .13, { cut:1200, atk:.7, rel:1.4 });
   const bass = bassOf(ch, 40);
   if (sb === 0) V.ks(b, t, bass, sd * 3, .42, { send:.2 });
   if (sb === 6) V.ks(b, t, bass, sd * 2, .28, { send:.2 });
-  if (sb === 8) V.ks(b, t, bass - 5, sd * 3, .38, { send:.2 });
+  if (sb === 8) V.ks(b, t, c.split ? bass : bass - 5, sd * 3, .38, { send:.2 });
   if (!form.mel && sb % 2 === 0) V.bell(b, t, voicing(ch, 76, ch.tri)[[0,1,2,1][(sb / 2) % 4]], sd * 2, .05, { pan:.3, send:.7, decay:1.2, index:.3, ratio:3.5 });
   if (form.e > 1){
     if (sb % 2 === 0) D.jingle(b, t, sb % 4 === 0 ? .05 : .032, { pan:.3, send:.3 });
@@ -570,23 +673,27 @@ function createEngine(ctx){
     const target = (style.gain || 1) * (o.gain != null ? o.gain : 1);
     const fi = o.fadeIn != null ? o.fadeIn : .9;
     for (const p of [fade.gain, wetFade.gain]){ p.setValueAtTime(0, t0); p.linearRampToValueAtTime(target, t0 + fi); }
-    const tr = { style, fade, wetFade, delay, b:{ dry, wet, echo, pad }, step:0, time:t0, level:o.level || 1, end:Infinity, gain:target };
+    const tr = { style, song: o.song || SONGS[0], fade, wetFade, delay, b:{ dry, wet, echo, pad }, step:0, time:t0, level:o.level || 1, end:Infinity, gain:target };
     tracks.push(tr); current = tr;
     return tr;
   }
   function stopAll(sec = 1){ for (const tr of tracks) fadeOut(tr, sec); current = null; }
 
   function playStep(tr){
-    const s = tr.step % FORM_STEPS, form = FORM[Math.floor(s / SEC_STEPS)], sec = SEC[form.s];
-    const ss = s % SEC_STEPS, bar = ss >> 4, sb = ss & 15, ch = sec.chords[bar], sd = stepDur(tr);
+    const s = tr.step % FORM_STEPS, form = FORM[Math.floor(s / SEC_STEPS)], sec = tr.song.sec[form.s];
+    const ss = s % SEC_STEPS, bar = ss >> 4, sb = ss & 15, sd = stepDur(tr);
+    // a bar holds one chord, or two that change at the half bar
+    const cb = sec.chords[bar], split = cb.length > 1, ch = cb[split && sb >= 8 ? 1 : 0];
+    const chg = sb === 0 || (split && sb === 8);
     const t = tr.time + ((sb & 1) ? (tr.style.swing || 0) * sd : 0);
-    if (sb === 0){
+    if (chg){
       chordLog.push({ t: tr.time, ch, tr });
       if (chordLog.length > 24) chordLog.shift();
-      if (tr.delay) tr.delay.delayTime.setValueAtTime(tr.style.delay * sd * 4, tr.time);
     }
+    if (sb === 0 && tr.delay) tr.delay.delayTime.setValueAtTime(tr.style.delay * sd * 4, tr.time);
     const ev = form.mel ? sec.ev[ss] : null;
-    tr.style.step({ t, sd, sb, bar, ch, form, ev, harm: ev && form.harm ? harmonyBelow(ev.m, ch) : null }, tr.b, V, D);
+    tr.style.step({ t, sd, sb, bar, ch, chg, split, span: split ? 8 : 16, form, ev,
+      harm: ev && form.harm ? harmonyBelow(ev.m, ch) : null }, tr.b, V, D);
   }
   function schedule(until){
     for (let i = tracks.length - 1; i >= 0; i--){
@@ -598,7 +705,7 @@ function createEngine(ctx){
   function chordNow(){
     const t = now(); let ch = null;
     for (const e of chordLog) if (e.t <= t + .02 && e.tr === current) ch = e.ch;
-    return ch || SEC.A.chords[1];
+    return ch || SONGS[0].sec.A.chords[1][0];
   }
   const tonesHigh = lo => { const ch = chordNow(), v = voicing(ch, lo, ch.tri); return v.concat(v.map(x => x + 12), v.map(x => x + 24)); };
 
@@ -765,12 +872,14 @@ const st = {
   musicVol: +LS.get('tetrisify-music-vol', 55),
   sfxVol: +LS.get('tetrisify-sfx-vol', 80),
   source: LS.get('tetrisify-source', 'chain'),          // 'chain' | style id | 'off'
+  song: LS.get('tetrisify-song', 'korobeiniki'),        // song id | 'mix' (a new song each level)
   levelMode: LS.get('tetrisify-level-mode', 'every'),   // every | every2 | off
   musicOn: LS.get('tetrisify-music-on', '1') !== '0',
   muted: LS.get('tetris-sound', '1') === '0',
-  phase: 'menu', level: 1, offset: 0, preview: false, hover: null
+  phase: 'menu', level: 1, offset: 0, songOffset: 0, preview: false, hover: null, hoverSong: null
 };
 if (st.source !== 'chain' && st.source !== 'off' && !STYLES.some(s => s.id === st.source)) st.source = 'chain';
+if (st.song !== 'mix' && !SONGS.some(s => s.id === st.song)) st.song = 'korobeiniki';
 const volCurve = v => Math.pow(Math.max(0, Math.min(100, v)) / 100, 1.6);
 let ctx = null, eng = null, overTimer = null;
 
@@ -805,17 +914,29 @@ function selectedStyle(){
   return STYLES.find(s => s.id === st.source);
 }
 function wantedStyle(){
-  if (!st.musicOn || st.source === 'off') return st.hover && st.phase === 'menu' ? st.hover : null;
+  if (!st.musicOn || st.source === 'off'){
+    if (st.phase !== 'menu') return null;
+    return st.hover || (st.hoverSong ? MENU_STYLE : null);
+  }
   if (st.phase === 'menu' && st.hover) return st.hover;
   if ((st.phase === 'menu' || st.phase === 'over') && !st.preview) return MENU_STYLE;
   return selectedStyle();
 }
+function selectedSong(){
+  if (st.song === 'mix') return SONGS[mod(baseIndex() + st.songOffset, SONGS.length)];
+  return SONGS.find(s => s.id === st.song) || SONGS[0];
+}
+function wantedSong(){
+  if (st.phase === 'menu' && st.hoverSong) return st.hoverSong;
+  if (st.song === 'mix' && (st.phase === 'menu' || st.phase === 'over') && !st.preview) return SONGS[0];
+  return selectedSong();
+}
 function sync(o = {}){
   if (ensure()){
-    const want = wantedStyle(), cur = eng.current();
+    const want = wantedStyle(), song = wantedSong(), cur = eng.current();
     const atRest = st.phase === 'menu' || st.phase === 'over';
     if (!want){ if (cur) eng.stopAll(1); }
-    else if (o.restart || !cur || cur.style !== want) eng.startTrack(want, { level: st.level, gain: atRest ? .75 : 1 });
+    else if (o.restart || !cur || cur.style !== want || cur.song !== song) eng.startTrack(want, { song, level: st.level, gain: atRest ? .75 : 1 });
     else cur.level = st.level;
   }
   render();
@@ -823,6 +944,7 @@ function sync(o = {}){
 
 const API = {
   styles: STYLES,
+  songs: SONGS,
   unlock,
   sfx(kind, info){
     if (st.muted || !ensure()) return;
@@ -830,7 +952,7 @@ const API = {
     eng.sfx(kind, info);
   },
   menu(){
-    st.phase = 'menu'; st.preview = false; st.hover = null;
+    st.phase = 'menu'; st.preview = false; st.hover = null; st.hoverSong = null;
     if (eng){ eng.muffle(false); eng.danger(false); }
     sync();
   },
@@ -839,6 +961,18 @@ const API = {
     const s = id && STYLES.find(x => x.id === id) || null;
     if (s === (st.hover || null)) return;
     st.hover = s; unlock(); sync();
+  },
+  // title screen: hovering a song chip auditions it; null goes back to the title theme
+  auditionSong(id){
+    const s = id && SONGS.find(x => x.id === id) || null;
+    if (s === (st.hoverSong || null)) return;
+    st.hoverSong = s; unlock(); sync();
+  },
+  setSong(id){
+    if (id !== 'mix' && !SONGS.some(s => s.id === id)) return;
+    st.song = id; st.songOffset = 0;
+    LS.set('tetrisify-song', id);
+    unlock(); sync();
   },
   setSource(id){
     st.source = id; st.offset = 0;
@@ -850,7 +984,7 @@ const API = {
   beat(){ return eng && !st.muted ? eng.beat() : null; },
   gameStart(){
     clearTimeout(overTimer);
-    st.phase = 'playing'; st.level = 1; st.offset = 0; st.preview = false; st.hover = null;
+    st.phase = 'playing'; st.level = 1; st.offset = 0; st.songOffset = 0; st.preview = false; st.hover = null; st.hoverSong = null;
     unlock();
     if (eng){ eng.muffle(false); eng.danger(false); }
     sync({ restart:true });
@@ -890,15 +1024,16 @@ const API = {
   },
   state(){
     const cur = eng && eng.current();
-    return { ctx: ctx && ctx.state, style: cur ? cur.style.id : null, phase: st.phase, level: st.level,
-             source: st.source, musicOn: st.musicOn, muted: st.muted };
+    return { ctx: ctx && ctx.state, style: cur ? cur.style.id : null, song: cur ? cur.song.id : null, phase: st.phase,
+             level: st.level, source: st.source, songSel: st.song, musicOn: st.musicOn, muted: st.muted };
   },
   // test hook: render audio offline and return loudness stats
   async renderOffline(what, seconds = 10, opts = {}){
     const sr = 44100, oc = new OfflineAudioContext(2, Math.floor(sr * seconds), sr), e = createEngine(oc);
     e.musicVol.gain.value = volCurve(55) * .75; e.sfxVol.gain.value = volCurve(80);
     const style = STYLES.find(s => s.id === what);
-    if (style){ e.startTrack(style, { fadeIn:.01, level:opts.level || 1 }); e.schedule(seconds); }
+    const song = SONGS.find(s => s.id === opts.song) || SONGS[0];
+    if (style){ e.startTrack(style, { song, fadeIn:.01, level:opts.level || 1 }); e.schedule(seconds); }
     else e.sfx(what, { lines:2, dist:12, dir:1, combo:1, b2b:true }, .05);
     const buf = await oc.startRendering();
     if (opts.pcm){
@@ -952,12 +1087,13 @@ const $ = id => document.getElementById(id);
 const I18N = window.TetrisifyI18n;
 const tr = (k, v, en) => I18N ? I18N.t(k, v) : en;
 const loc = s => I18N ? I18N.style(s) : s;
+const songName = s => I18N && I18N.song ? I18N.song(s) : s.name;
 let ui = null;
 function bindUI(){
   if (!$('musicCard')) return;
   ui = {
     art: $('musicArt'), track: $('musicTrack'), genre: $('musicGenre'), status: $('musicStatus'),
-    chain: $('remixChain'), play: $('musicPlay'), select: $('trackSelect'), level: $('levelTrackBehavior'),
+    chain: $('remixChain'), play: $('musicPlay'), select: $('trackSelect'), song: $('songSelect'), level: $('levelTrackBehavior'),
     music: $('musicVolume'), sfx: $('sfxVolume'), eq: $('eq')
   };
   const sel = ui.select;
@@ -985,6 +1121,7 @@ function bindUI(){
     if (st.phase !== 'playing' && st.phase !== 'paused') st.preview = st.source !== 'chain';
     sel.blur(); unlock(); sync();
   });
+  if (ui.song) ui.song.addEventListener('change', () => { ui.song.blur(); API.setSong(ui.song.value); });
   ui.level.value = st.levelMode;
   ui.level.addEventListener('change', () => {
     st.levelMode = ui.level.value; LS.set('tetrisify-level-mode', st.levelMode);
@@ -1017,6 +1154,12 @@ function fillSelect(){
   g3.appendChild(new Option(tr('sel.off', null, 'Music off (effects only)'), 'off'));
   sel.append(g1, g2, g3);
   sel.value = st.source;
+  if (ui.song){
+    ui.song.textContent = '';
+    ui.song.appendChild(new Option(tr('song.mix', null, 'Mix — a new song each level'), 'mix'));
+    for (const s of SONGS) ui.song.appendChild(new Option(`${songName(s)} · ${s.ru}`, s.id));
+    ui.song.value = st.song;
+  }
   STYLES.forEach((s, i) => {
     const b = ui.chain.children[i]; if (!b) return;
     const l = loc(s);
@@ -1035,7 +1178,7 @@ function render(){
   ui.art.style.background = `linear-gradient(135deg, ${s.colors[0]}, ${s.colors[1]})`;
   ui.art.classList.toggle('off', !playing);
   ui.track.textContent = playing ? l.name : (st.musicOn && st.source !== 'off' ? l.name : tr('music.off', null, 'Music off'));
-  ui.genre.textContent = `${tr('korobeiniki', null, 'Korobeiniki')} · ${l.genre}`;
+  ui.genre.textContent = `${songName(cur ? cur.song : wantedSong())} · ${l.genre}`;
   let status;
   if (!st.musicOn || st.source === 'off') status = tr('st.fxOnly', null, 'Effects only');
   else if (st.phase === 'paused') status = tr('st.paused', null, 'Paused');
@@ -1049,7 +1192,8 @@ function render(){
   ui.play.textContent = st.musicOn && st.source !== 'off' ? '❚❚' : '▶';
   ui.play.setAttribute('aria-label', st.musicOn ? tr('music.turnOff', null, 'Turn music off') : tr('music.turnOn', null, 'Turn music on'));
   ui.select.value = st.source;
-  ui.level.disabled = st.source !== 'chain';
+  if (ui.song) ui.song.value = st.song;
+  ui.level.disabled = st.source !== 'chain' && st.song !== 'mix';
   ui.eq.classList.toggle('live', playing && !st.muted);
 }
 

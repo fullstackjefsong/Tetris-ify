@@ -239,6 +239,46 @@ function drawBg(now, dt){
   root.style.setProperty('--grain', `url(${c.toDataURL()})`);
 }
 
+/* ---------- song chips ---------- */
+const songsEl = $('tSongs');
+const chips = [];
+function buildSongs(){
+  const a = A(); if (!a || !songsEl) return;
+  for (const s of [null].concat(a.songs)){
+    const id = s ? s.id : 'mix';
+    const b = document.createElement('button');
+    b.className = 't-song'; b.type = 'button'; b.dataset.id = id;
+    b.innerHTML = '<b></b><span></span>';
+    b._song = s;
+    // hovering a song auditions it in the title remix; Mix keeps the title theme
+    b.addEventListener('pointerenter', () => hoverSong(s && id));
+    b.addEventListener('focus', () => hoverSong(s && id));
+    b.addEventListener('pointerleave', () => hoverSong(null));
+    b.addEventListener('blur', () => hoverSong(null));
+    b.addEventListener('click', () => { a.setSong(id); a.sfx('ui'); paintSongs(); });
+    songsEl.appendChild(b); chips.push(b);
+  }
+  labelSongs();
+  paintSongs();
+}
+function labelSongs(){
+  for (const b of chips){
+    const s = b._song;
+    b.firstChild.textContent = s ? (I18N ? I18N.song(s) : s.name) : tr('song.mixChip', null, 'Song mix');
+    b.lastChild.textContent = s ? s.ru : '↻';
+    b.title = s ? tr('song.oneTip', null, 'Play only this song') : tr('song.mixTip', null, 'A new song every level');
+  }
+}
+let songTimer;
+function hoverSong(id){
+  clearTimeout(songTimer);
+  songTimer = setTimeout(() => { const a = A(); if (a && visible) a.auditionSong(id); }, id ? 140 : 260);
+}
+function paintSongs(){
+  const a = A(), sel = a ? a.state().songSel : 'korobeiniki';
+  for (const b of chips) b.classList[b.dataset.id === sel ? 'add' : 'remove']('sel');
+}
+
 /* ---------- remix cards ---------- */
 const cardsEl = $('tCards');
 const cards = [];
@@ -325,7 +365,7 @@ for (const b of root.querySelectorAll('[data-lang]')) b.addEventListener('click'
   const a = A(); if (a) a.sfx('ui');
 });
 if (I18N) I18N.onChange(() => {
-  labelCards(); paintSettings(); paintStats();
+  labelCards(); labelSongs(); paintSettings(); paintStats();
   clearInterval(subTimer); $('tSub').textContent = SUB();
 });
 
@@ -342,7 +382,7 @@ function paintStats(){
 /* ---------- play / show / hide ---------- */
 function play(){
   if (!visible) return;
-  const a = A(); if (a){ a.unlock(); a.audition(null); }
+  const a = A(); if (a){ a.unlock(); a.audition(null); a.auditionSong(null); }
   clearTimeout(hoverTimer);
   hide();
   if (G()) G().play();
@@ -356,7 +396,7 @@ function show(){
   visible = true;
   root.classList.remove('hide'); root.removeAttribute('aria-hidden');
   if (G()) G().titleUp(true);
-  paintStats(); paintCards(); paintSettings();
+  paintStats(); paintCards(); paintSongs(); paintSettings();
   focusIdx = -1;
   last = performance.now();
   startIntro();
@@ -403,7 +443,7 @@ function fit(){
 window.addEventListener('resize', fit);
 
 fit();
-buildCards(); paintStats(); paintSettings();
+buildSongs(); buildCards(); paintStats(); paintSettings();
 if (G()) G().titleUp(true);
 startIntro();
 requestAnimationFrame(loop);

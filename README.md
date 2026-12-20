@@ -3,13 +3,27 @@
 **Stack the blocks. Remix the classic.**
 
 Tetris-ify is an offline desktop Tetris game with polished modern controls and a soundtrack
-that is performed live. Each level-up *Tetris-ifies* **Korobeiniki**, the 1861 Russian folk
-song behind the classic theme, into a new style. Every move, rotation, and line clear plays in
+that is performed live. Pick a song, pick a remix style, and each level-up *Tetris-ifies* the
+tune into something new. Every move, rotation, and line clear plays in
 the key of the chord that is sounding at that moment, so the game and the music behave like
 one instrument.
 
 No accounts, no network access, and no audio files: all music and sound effects are
 synthesized in real time with the Web Audio API.
+
+## Songs
+
+Five public-domain Russian classics, all arranged in A minor so any song plays in any remix style:
+
+| Song | Original | Notes |
+|---|---|---|
+| Korobeiniki | Коробейники | 1861 folk song, the classic Tetris theme |
+| Kalinka | Калинка | Ivan Larionov, 1860: the fast chorus and the slow verse |
+| Dark Eyes | Очи чёрные | Florian Hermann, 1884, in a 4/4 gypsy-jazz feel |
+| Volga Boatmen | Эй, ухнем! | From Balakirev's 1866 collection |
+| Troika | Тройка | Traditional Russian dance tune |
+
+Choose **Song mix** to play a different song each level.
 
 ## The remix chain
 
@@ -29,7 +43,8 @@ synthesized in real time with the Web Audio API.
 Every remix is voiced for long listening sessions: soft attacks, warm low-mids, rounded highs,
 and brushed drums. Sound effects are soft, pitched tones with no clicks, so a held arrow key
 doesn't tick. Run `node test/audition.js` to measure every remix and effect for sharpness,
-presence and spectral tilt and write listenable WAVs to `audition\`; `--quick` skips the WAVs.
+presence and spectral tilt and write listenable WAVs to `audition\`; `--quick` skips the WAVs,
+and `--song=kalinka` (or any song id) audits a different song.
 The chain repeats after level 9,
 and the tempo rises slightly with each level. The Remix panel
 can loop a single style, switch to a new remix every two levels, keep one track, or turn music
@@ -38,7 +53,7 @@ such as hard drops and Tetrises.
 
 ## Install
 
-Download `Tetris-ify-Setup-1.5.0.exe` (Windows ARM64) from
+Download `Tetris-ify-Setup-1.6.0.exe` (Windows ARM64) from
 [Releases](https://github.com/fullstackjefsong/Tetris-ify/releases/latest), or build it yourself
 into `dist\` with `npm run dist`. The installer adds Start-menu and desktop shortcuts.
 It is not code-signed, so on first run Windows SmartScreen will show a warning: choose
@@ -70,8 +85,10 @@ well pulses with the music.
 
 The game opens on a SONG Labs title screen. The logo intro docks to the corner, the block
 wordmark drops in, and tetrominoes drift behind a spectrum ribbon that moves with the music.
-**Play** (or Enter) starts a run. The **Soundtrack** cards pick a remix: hover over a card to
-preview it, and click it to make it the soundtrack. ← → also move between cards. The panel shows your best score and last run,
+**Play** (or Enter) starts a run. The **Song** chips pick the tune (or **Song mix**), and the
+**Remix style** cards pick the arrangement: hover over a chip or card to preview it, and click it
+to make it the soundtrack. The song row scrolls sideways, so it has room for more songs.
+← → also move between cards. The panel shows your best score and last run,
 and **Settings** sets the effects level and screen shake. Choose **Title** from the pause or
 game-over menu to return to the title screen.
 
@@ -133,6 +150,6 @@ npm run dist           # build the Windows installer into dist\
 
 Based on [adambaialiev/tetris](https://github.com/adambaialiev/tetris) (MIT).
 Game, music arrangements, and the SONG Labs logo by SONG Labs.
-Korobeiniki is a traditional Russian folk song in the public domain; all arrangements in this
+All five songs are traditional or 19th-century Russian songs in the public domain; all arrangements in this
 project are original. Tetris is a trademark of The Tetris Company; this is an unaffiliated fan
 project.

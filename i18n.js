@@ -15,17 +15,20 @@ const EN = {
   'remix.prev': 'Previous remix', 'remix.next': 'Next remix',
   'music.turnOff': 'Turn music off', 'music.turnOn': 'Turn music on',
   'soundtrack': 'Soundtrack', 'soundtrack.choose': 'Choose the soundtrack',
+  'song': 'Song', 'song.choose': 'Choose the song', 'song.mix': 'Mix — a new song each level',
+  'song.mixChip': 'Song mix', 'song.mixTip': 'A new song every level', 'song.oneTip': 'Play only this song',
+  'remixStyle': 'Remix style',
   'onLevelUp': 'On level-up',
   'lvl.every': 'New remix every level', 'lvl.every2': 'New remix every 2 levels', 'lvl.off': 'Keep the current remix',
   'vol.music': 'Music', 'vol.fx': 'Effects', 'vol.musicAria': 'Music volume', 'vol.fxAria': 'Sound effects volume',
-  'music.hint': "Each level Tetris-ifies the classic into a new style. Your moves play in the song's key.",
+  'music.hint': "Pick a song and a remix style — every level can Tetris-ify it into something new. Your moves play in the song's key.",
   'sel.chain': 'Remix chain', 'sel.auto': 'Auto — a new remix each level', 'sel.lock': 'Lock one remix',
   'sel.quiet': 'Quiet', 'sel.off': 'Music off (effects only)',
-  'pill.play': 'Play {name}', 'music.off': 'Music off', 'korobeiniki': 'Korobeiniki',
+  'pill.play': 'Play {name}', 'music.off': 'Music off',
   'st.fxOnly': 'Effects only', 'st.paused': 'Paused', 'st.title': 'Title theme',
   'st.chain': 'Level {level} · remix {i}/{n}', 'st.locked': 'Locked',
 
-  'ov.text': 'Stack the blocks. Remix the classic. Every level Tetris-ifies the old Russian tune into a new style.',
+  'ov.text': 'Stack the blocks. Remix the classics. Every level Tetris-ifies old Russian tunes into new styles.',
   'ov.play': 'Play', 'ov.restart': 'Restart', 'ov.title': 'Title screen',
   'ov.paused': 'PAUSED', 'ov.take': 'Take your time.', 'ov.resume': 'Resume',
   'ov.over': 'GAME OVER', 'ov.newBest': 'A new personal best. Nicely done.',
@@ -58,17 +61,20 @@ const ZH = {
   'remix.prev': '上一首', 'remix.next': '下一首',
   'music.turnOff': '关闭音乐', 'music.turnOn': '打开音乐',
   'soundtrack': '配乐', 'soundtrack.choose': '选择配乐',
+  'song': '歌曲', 'song.choose': '选择歌曲', 'song.mix': '串烧 — 每关换一首歌',
+  'song.mixChip': '歌曲串烧', 'song.mixTip': '每关换一首歌', 'song.oneTip': '只播放这首歌',
+  'remixStyle': '混音风格',
   'onLevelUp': '升级时',
   'lvl.every': '每关换一首', 'lvl.every2': '每两关换一首', 'lvl.off': '保持当前混音',
   'vol.music': '音乐', 'vol.fx': '音效', 'vol.musicAria': '音乐音量', 'vol.fxAria': '音效音量',
-  'music.hint': '每升一关，经典旋律就换一种风格。你的每个操作都落在歌曲的调上。',
+  'music.hint': '选一首歌、一种混音风格——每升一关都能换出新花样。你的每个操作都落在歌曲的调上。',
   'sel.chain': '混音串烧', 'sel.auto': '自动 — 每关一首新混音', 'sel.lock': '锁定一首',
   'sel.quiet': '安静', 'sel.off': '关闭音乐（仅音效）',
-  'pill.play': '播放 {name}', 'music.off': '音乐已关', 'korobeiniki': '货郎',
+  'pill.play': '播放 {name}', 'music.off': '音乐已关',
   'st.fxOnly': '仅音效', 'st.paused': '已暂停', 'st.title': '标题曲',
   'st.chain': '第 {level} 关 · 混音 {i}/{n}', 'st.locked': '已锁定',
 
-  'ov.text': '堆叠方块，重混经典。每升一关，这首俄罗斯老歌就换一种新风格。',
+  'ov.text': '堆叠方块，重混经典。每升一关，俄罗斯老歌就换一种新风格。',
   'ov.play': '开始', 'ov.restart': '重新开始', 'ov.title': '标题画面',
   'ov.paused': '已暂停', 'ov.take': '慢慢来。', 'ov.resume': '继续',
   'ov.over': '游戏结束', 'ov.newBest': '刷新个人最高分，漂亮！',
@@ -102,6 +108,10 @@ const ZH_STYLES = {
   xmas:   ['雪花水晶球', '圣诞', '圣诞']
 };
 
+const ZH_SONGS = {
+  korobeiniki: '货郎', kalinka: '卡林卡', darkeyes: '黑眼睛', volga: '伏尔加船夫曲', troika: '三驾马车舞曲'
+};
+
 const DICT = { en: EN, zh: ZH };
 const LS_KEY = 'tetrisify-lang';
 let lang = 'en';
@@ -119,6 +129,9 @@ function style(s){
   const z = lang === 'zh' && ZH_STYLES[s.id];
   return z ? { name: z[0], genre: z[1], tag: z[2] } : { name: s.name, genre: s.genre, tag: s.tag };
 }
+function song(s){
+  return (lang === 'zh' && ZH_SONGS[s.id]) || s.name;
+}
 function apply(){
   if (typeof document === 'undefined' || !document.querySelectorAll) return;
   if (document.documentElement) document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
@@ -135,6 +148,6 @@ function set(l){
   for (const fn of subs) try { fn(lang); } catch (e){ console.error(e); }
 }
 
-window.TetrisifyI18n = { get lang(){ return lang; }, t, style, set, apply, onChange(fn){ subs.push(fn); } };
+window.TetrisifyI18n = { get lang(){ return lang; }, t, style, song, set, apply, onChange(fn){ subs.push(fn); } };
 apply();
 })();
