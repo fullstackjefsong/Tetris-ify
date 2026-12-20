@@ -122,6 +122,25 @@ const TROIKA = {
     ['A3',12],[null,2],['E4',2]
   ], ['Am','Dm','Am E','Am E','Am','Dm','Am E','Am']]
 };
+/* Катюша (喀秋莎), 1938, from the CC0 score on Wikimedia Commons (Katyusha_basic_sheet_music.png).
+   A: both phrases; B: the second phrase twice, as each verse repeats it. */
+const KAT_P2 = [
+  ['E5',4],['A5',4],['G5',4],['A5',2],['G5',2],
+  ['F5',2],['F5',2],['E5',2],['D5',2],['E5',4],['A4',4],
+  ['F5',6],['D5',2],['E5',6],['C5',2],
+  ['B4',2],['E4',2],['C5',2],['B4',2],['A4',8]
+];
+const KAT_P2_CH = ['Am C','Dm Am','Dm Am','E Am'];
+const KATYUSHA = {
+  A: [[
+    ['A4',6],['B4',2],['C5',6],['A4',2],
+    ['C5',2],['C5',2],['B4',2],['A4',2],['B4',4],['E4',4],
+    ['B4',6],['C5',2],['D5',6],['B4',2],
+    ['D5',2],['D5',2],['C5',2],['B4',2],['A4',8],
+    ...KAT_P2
+  ], ['Am','Am E','E','E Am', ...KAT_P2_CH]],
+  B: [[...KAT_P2, ...KAT_P2], [...KAT_P2_CH, ...KAT_P2_CH]]
+};
 
 const CHORDS = {
   Am:{ root:9, tri:[0,3,7], ext:[0,3,7,10,14] },
@@ -144,7 +163,8 @@ const SONGS = [
   song('kalinka', 'Kalinka', 'Калинка', 1860, KALINKA),
   song('darkeyes', 'Dark Eyes', 'Очи чёрные', 1884, DARK_EYES),
   song('volga', 'Volga Boatmen', 'Эй, ухнем!', 1866, VOLGA),
-  song('troika', 'Troika', 'Вот мчится тройка', 1901, TROIKA)
+  song('troika', 'Troika', 'Вот мчится тройка', 1901, TROIKA),
+  song('katyusha', 'Katyusha', 'Катюша', 1938, KATYUSHA)
 ];
 // mel: melody plays, harm: add a harmony line, e: energy (1 = light, 2 = full groove)
 const FORM = [
@@ -170,30 +190,31 @@ function harmonyBelow(m, ch){
 }
 
 /* ============================ the remixes ============================ */
-function folkStep(c, b, V, D){
+function jazzStep(c, b, V, D){
   const { t, sd, sb, ch, form, ev, harm } = c;
-  // nylon-string balalaika: single plucks, a slow soft tremolo only on held notes
-  const play = (m, len, vel, pan) => {
-    if (len < 6){ V.ks(b, t, m, len * sd, vel, { pan, send:.3 }); return; }
-    for (let k = 0; k < len; k++)
-      V.ks(b, t + k * sd, m, sd, vel * (k ? .5 - .2 * k / len : 1), { pan, send:.3, rel:.06 });
-  };
-  if (ev) play(ev.m, ev.len, .4, .12);
-  if (harm != null) play(harm, ev.len, .17, -.2);
-  if (!form.mel && sb % 2 === 0){
-    const tones = voicing(ch, 64, ch.tri); tones.push(tones[0] + 12);
-    V.ks(b, t, tones[[0,1,2,3,2,1,0,2][(sb / 2) % 8]], sd * 2, .24, { pan:.15, send:.32 });
+  // vibraphone lead: soft mallet, long natural ring on held notes
+  const vibes = (m, len, vel, pan) => V.bell(b, t, m, len * sd, vel, { decay:Math.min(2.4, .6 + len * sd * 1.4), ratio:4, index:.45, pan, send:.35 });
+  if (ev) vibes(ev.m, ev.len, .3, .12);
+  if (harm != null) vibes(harm, ev.len, .12, -.2);
+  if (!form.mel && sb % 4 === 2){
+    const tones = voicing(ch, 69, ch.tri);
+    vibes(tones[(sb >> 2) % 3], 4, .13, .2);
   }
-  // accordion: soft oom-pah bass and breathy chord swells
-  const bass = bassOf(ch, 40);
-  if (sb === 0) V.reed(b, t, bass, sd * 3.5, .17, { pan:-.05 });
-  if (sb === 8) V.reed(b, t, c.split ? bass : bass - 5, sd * 3.5, .15, { pan:-.05 });
-  if (sb === 4 || sb === 12) for (const m of voicing(ch, 57, ch.tri)) V.reed(b, t, m, sd * 2.2, .08, { pan:-.18, send:.25 });
+  // Rhodes comping: rootless voicings in a Charleston rhythm
+  const comp = voicing(ch, 52, ch.ext).slice(1, 5);
+  if (sb === 0 || (c.split ? sb === 8 : sb === 6))
+    comp.forEach((m, i) => V.ep(b, t + i * .012, m, sd * (sb === 0 ? 5 : 3), .085, { pan:-.15, send:.3 }));
+  // upright bass: walks in fours at full energy, a relaxed two-feel otherwise
+  const root = bassOf(ch, 36), walk = c.split ? [0, 7, 0, 7] : [0, ch.tri[1], 7, 12];
+  if (form.e > 1 ? sb % 4 === 0 : sb % 8 === 0)
+    V.bass(b, t, root + walk[sb >> 2], sd * (form.e > 1 ? 3.6 : 7), .42, { wave:'sine', cut:420, grit:0, sus:.55 });
+  // brushes: a swish on every beat, soft taps on 2 and 4, a whisper of ride, feathered kick
+  if (sb % 4 === 0) D.brush(b, t, .05, { pan:-.2, tone:3600, decay:.28 });
   if (form.e > 1){
-    if (sb === 0 || sb === 8) D.frame(b, t, .34);
-    if (sb === 4 || sb === 12) D.shaker(b, t, .03, { pan:.3 });
-    if (sb % 4 === 2) D.shaker(b, t, .03, { pan:-.3 });
-  } else if (sb === 12) D.shaker(b, t, .035, { pan:.3 });
+    if (sb === 4 || sb === 12) D.snare(b, t, .1, { tone:900, decay:.18, send:.2 });
+    if (sb % 4 === 0 || sb % 8 === 6) D.hat(b, t, sb % 8 === 6 ? .022 : .03, { pan:.25, tone:4200 });
+  }
+  if (sb === 0 || sb === 8) D.kick(b, t, .28, { f0:90, f1:45, decay:.25 });
 }
 
 function lofiStep(c, b, V, D){
@@ -355,7 +376,7 @@ function xmasStep(c, b, V, D){
 }
 
 const STYLES = [
-  { id:'folk',   name:'Village Square', genre:'Balalaika & accordion folk', tag:'FOLK',  colors:['#f59e0b','#dc2626'], bpm:104, lowpass:6500, gain:2.6, verb:.55, step:folkStep },
+  { id:'jazz',   name:'Café Arbat',     genre:'Late-night jazz',            tag:'JAZZ',  colors:['#f59e0b','#dc2626'], bpm:96,  lowpass:7000, gain:.87, verb:.55, swing:.22, step:jazzStep },
   { id:'lofi',   name:'Dacha Lo-Fi',    genre:'Lo-fi hip-hop',              tag:'LO-FI', colors:['#a78bfa','#f472b6'], bpm:78,  lowpass:8000, gain:.8,  verb:.55, swing:.2, delay:.75, step:lofiStep },
   { id:'neon',   name:'Neon Moscow',    genre:'Chillwave',                  tag:'CHILL', colors:['#22d3ee','#d946ef'], bpm:92,  lowpass:8000, gain:.86, verb:.65, delay:.75, step:neonStep },
   { id:'chip',   name:"Cartridge '89",  genre:'Soft chiptune',              tag:'8-BIT', colors:['#4ade80','#15803d'], bpm:120, lowpass:6000, gain:1.1, verb:.35, step:chipStep },
@@ -478,15 +499,6 @@ function createEngine(ctx){
       g.gain.setTargetAtTime(0, end, o.rel || .08);
       src.connect(hp); hp.connect(body); body.connect(top); top.connect(g); out(g, b, o);
       src.start(t); src.stop(end + .4);
-    },
-    reed(b, t, m, dur, vel, o = {}){   // mellow accordion: gentle musette, dark filter
-      const f = hz(m), lp = F('lowpass', Math.min(f * 3.6, 2400), .6), g = G(0), end = t + dur;
-      [[ 'sawtooth', f * .9985, .35 ], [ 'sawtooth', f * 1.0015, .35 ], [ 'sine', f, .5 ], [ 'sine', f / 2, .25 ]].forEach(([w, fr, v]) => {
-        const x = O(w, fr), xg = G(v); x.connect(xg); xg.connect(lp); x.start(t); x.stop(end + .4);
-      });
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vel, t + .05);
-      g.gain.setValueAtTime(vel, end); g.gain.setTargetAtTime(0, end, .07);
-      lp.connect(g); out(g, b, o);
     },
     ep(b, t, m, dur, vel, o = {}){     // FM electric piano, soft Rhodes voicing
       const f = hz(m), end = t + dur;
@@ -629,10 +641,6 @@ function createEngine(ctx){
     shaker(b, t, vel, o = {}){ noiseHit(b, t, 'bandpass', 6000, .9, vel, .05, { pan:o.pan, atk:.016 }); },
     // brush swish: slow attack and broad band, so it adds air without a click
     brush(b, t, vel, o = {}){ noiseHit(b, t, 'bandpass', o.tone || 6500, .55, vel, o.decay || .09, { pan:o.pan, atk:.014 }); },
-    frame(b, t, vel){
-      blip(b, t, 'sine', 100, 68, .12, vel, .3);
-      noiseHit(b, t, 'lowpass', 600, .7, vel * .3, .04);
-    },
     crackle(b, t, vel){ noiseHit(b, t, 'bandpass', 2200, .7, vel, .0015); },
     // sleigh bells: a loose cluster of small soft jingles rather than one sharp hit
     jingle(b, t, vel, o = {}){

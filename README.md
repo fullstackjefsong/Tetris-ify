@@ -13,7 +13,7 @@ synthesized in real time with the Web Audio API.
 
 ## Songs
 
-Five public-domain Russian classics, all arranged in A minor so any song plays in any remix style:
+Six Russian classics, all arranged in A minor so any song plays in any remix style:
 
 | Song | Original | Notes |
 |---|---|---|
@@ -22,6 +22,7 @@ Five public-domain Russian classics, all arranged in A minor so any song plays i
 | Dark Eyes | Очи чёрные | Florian Hermann, 1884, in a 4/4 gypsy-jazz feel |
 | Volga Boatmen | Эй, ухнем! | From Balakirev's 1866 collection |
 | Troika | Вот мчится тройка почтовая | Folk song, c. 1901 (三套车 in Chinese), from the a-pesni.org score |
+| Katyusha | Катюша | Matvey Blanter, 1938 (喀秋莎 in Chinese), from the CC0 [Wikimedia Commons score](https://commons.wikimedia.org/wiki/File:Katyusha_basic_sheet_music.png) |
 
 Pick the song from the title-screen chips or the Remix panel's **Song** list. **Shuffle** comes
 first and is the default: every level plays a different song, in a fresh random order each run, just
@@ -34,7 +35,7 @@ every remix style and a chip after Shuffle, so the picker never grows a longer l
 | Level | Remix | Style |
 |---|---|---|
 | Title | Tundra Bells | Ambient bells (title theme) |
-| 1 | Village Square | Balalaika & accordion folk |
+| 1 | Café Arbat | Late-night jazz (vibraphone, Rhodes, upright bass, brushes) |
 | 2 | Dacha Lo-Fi | Lo-fi hip-hop |
 | 3 | Neon Moscow | Chillwave |
 | 4 | Cartridge '89 | Soft chiptune |
@@ -57,7 +58,7 @@ such as hard drops and Tetrises.
 
 ## Install
 
-Download `Tetris-ify-Setup-1.7.0.exe` (Windows ARM64) from
+Download `Tetris-ify-Setup-1.8.0.exe` (Windows ARM64) from
 [Releases](https://github.com/fullstackjefsong/Tetris-ify/releases/latest), or build it yourself
 into `dist\` with `npm run dist`. The installer adds Start-menu and desktop shortcuts.
 It is not code-signed, so on first run Windows SmartScreen will show a warning: choose

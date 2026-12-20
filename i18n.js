@@ -97,7 +97,7 @@ const ZH = {
 
 // remix names, genres and tags; English comes from the style itself
 const ZH_STYLES = {
-  folk:   ['乡村广场', '巴拉莱卡与手风琴民谣', '民谣'],
+  jazz:   ['阿尔巴特咖啡馆', '深夜爵士', '爵士'],
   lofi:   ['乡间小屋 Lo-Fi', 'Lo-fi 嘻哈', 'LO-FI'],
   neon:   ['霓虹莫斯科', 'Chillwave 氛围合成', '放松'],
   chip:   ["卡带 '89", '柔和芯片音乐', '8-BIT'],
@@ -109,7 +109,7 @@ const ZH_STYLES = {
 };
 
 const ZH_SONGS = {
-  korobeiniki: '货郎', kalinka: '卡林卡', darkeyes: '黑眼睛', volga: '伏尔加船夫曲', troika: '三套车'
+  korobeiniki: '货郎', kalinka: '卡林卡', darkeyes: '黑眼睛', volga: '伏尔加船夫曲',   troika: '三套车', katyusha: '喀秋莎'
 };
 
 const DICT = { en: EN, zh: ZH };

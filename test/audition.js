@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
 
-const STYLES = ['folk', 'lofi', 'neon', 'chip', 'tundra', 'hyper', 'cpop', 'kpop', 'xmas'];
+const STYLES = ['jazz', 'lofi', 'neon', 'chip', 'tundra', 'hyper', 'cpop', 'kpop', 'xmas'];
 const SFX = ['move', 'rot', 'lock', 'drop', 'hold', 'clear', 'tetris', 'tspin', 'level', 'start', 'intro', 'perfect', 'over', 'pause', 'resume', 'ui'];
 const OUT = path.join(__dirname, '..', 'audition');
 

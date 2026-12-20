@@ -68,7 +68,7 @@ const inkOf = (page, sel) => page.evaluate(sel => {
   ok('leaving the card returns to the title theme', await page.evaluate(() => window.TetrisifyAudio.state().style) === 'tundra');
   ok('the song row starts with Shuffle, selected by default, then all 5 songs', await page.evaluate(() => {
     const ids = [...document.querySelectorAll('.t-song')].map(b => b.dataset.id);
-    return ids.length === 6 && ids[0] === 'shuffle' && document.querySelector('.t-song.sel').dataset.id === 'shuffle' &&
+    return ids.length === 7 && ids[0] === 'shuffle' && document.querySelector('.t-song.sel').dataset.id === 'shuffle' &&
       window.TetrisifyAudio.state().songSel === 'shuffle' && document.getElementById('songSelect').options[0].value === 'shuffle';
   }));
   await page.hover('.t-song[data-id="volga"]');
@@ -131,7 +131,7 @@ const inkOf = (page, sel) => page.evaluate(sel => {
     zh.card === '雪花水晶球' && zh.auto === '自动混音' && zh.opt.includes('月下上海') && zh.sound === '声音' && zh.hold === '暂存',
     JSON.stringify(zh));
   ok('song names are translated on the title chips and in the sidebar list',
-    zh.song === '伏尔加船夫曲' && zh.songOpt.includes('黑眼睛') && zh.songOpt.includes('三套车') &&
+    zh.song === '伏尔加船夫曲' && zh.songOpt.includes('黑眼睛') && zh.songOpt.includes('三套车') && zh.songOpt.includes('喀秋莎') &&
     zh.lvl === '每关换曲|保持当前曲目' && zh.songOpt.startsWith('随机'), JSON.stringify(zh));
   await page.click('#tSettings [data-lang="en"]');
   ok('the Settings language switch returns to English', await page.evaluate(() =>
@@ -272,7 +272,7 @@ const inkOf = (page, sel) => page.evaluate(sel => {
     ok: ['A', 'B'].every(k => s.sec[k].steps === 128 && s.sec[k].chords.length === 8 &&
       s.sec[k].chords.every(c => c.length >= 1 && c.length <= 2 && c.every(x => x && x.root != null)) &&
       Object.keys(s.sec[k].ev).length > 8) })));
-  ok('every song has two 8-bar sections with chords for every bar', songData.length === 5 && songData.every(s => s.ok),
+  ok('every song has two 8-bar sections with chords for every bar', songData.length === 6 && songData.every(s => s.ok),
     JSON.stringify(songData));
   const mix = await page.evaluate(async () => {
     const A = window.TetrisifyAudio, sel = document.getElementById('levelTrackBehavior');
@@ -296,14 +296,14 @@ const inkOf = (page, sel) => page.evaluate(sel => {
   ok('Stay on this track holds the shuffled song', mix.stayed, JSON.stringify(mix));
   ok('a picked song stays put across levels', mix.fixed === 'kalinka', JSON.stringify(mix));
   ok('turning Shuffle on mid-run keeps the playing song', mix.kept === 'kalinka', JSON.stringify(mix));
-  ok('the song list is Shuffle then the 5 songs', mix.songOpts.length === 6 && mix.songOpts[0] === 'shuffle', JSON.stringify(mix));
+  ok('the song list is Shuffle then the 6 songs', mix.songOpts.length === 7 && mix.songOpts[0] === 'shuffle', JSON.stringify(mix));
   await page.evaluate(() => window.TetrisifyAudio.setSong('korobeiniki'));
   ok('the now-playing line names the song', (await page.textContent('#musicGenre')).startsWith('Korobeiniki ·'),
     await page.textContent('#musicGenre'));
   const songLevels = await page.evaluate(async () => {
     const A = window.TetrisifyAudio, out = {};
-    for (const s of ['kalinka', 'darkeyes', 'volga', 'troika'])
-      for (const id of ['folk', 'lofi', 'hyper']) out[`${s}/${id}`] = await A.renderOffline(id, 6, { song: s });
+    for (const s of ['kalinka', 'darkeyes', 'volga', 'troika', 'katyusha'])
+      for (const id of ['jazz', 'lofi', 'hyper']) out[`${s}/${id}`] = await A.renderOffline(id, 6, { song: s });
     return out;
   });
   for (const [k, v] of Object.entries(songLevels))
@@ -311,7 +311,7 @@ const inkOf = (page, sel) => page.evaluate(sel => {
 
   const levels = await page.evaluate(async () => {
     const A = window.TetrisifyAudio, out = {};
-    for (const id of ['folk', 'lofi', 'neon', 'chip', 'tundra', 'hyper', 'cpop', 'kpop', 'xmas']) out[id] = await A.renderOffline(id, 6);
+    for (const id of ['jazz', 'lofi', 'neon', 'chip', 'tundra', 'hyper', 'cpop', 'kpop', 'xmas']) out[id] = await A.renderOffline(id, 6);
     for (const k of ['move', 'rot', 'lock', 'drop', 'hold', 'clear', 'tetris', 'tspin', 'level', 'start', 'intro', 'perfect', 'over', 'pause', 'ui'])
       out[k] = await A.renderOffline(k, 2.5);
     return out;
@@ -321,7 +321,7 @@ const inkOf = (page, sel) => page.evaluate(sel => {
   for (const [k, v] of Object.entries(levels)) {
     ok(`"${k}" is audible and does not clip`, v.peak > 0.01 && v.peak < 1, JSON.stringify(v));
   }
-  const styleDb = ['folk', 'lofi', 'neon', 'chip', 'tundra', 'hyper', 'cpop', 'kpop', 'xmas'].map(id => 20 * Math.log10(levels[id].rms));
+  const styleDb = ['jazz', 'lofi', 'neon', 'chip', 'tundra', 'hyper', 'cpop', 'kpop', 'xmas'].map(id => 20 * Math.log10(levels[id].rms));
   ok('remixes are loudness-matched within 3 dB', Math.max(...styleDb) - Math.min(...styleDb) < 3,
     styleDb.map(d => d.toFixed(1)).join(', '));
   const audit = await require('./audition').run({ quick: true });
