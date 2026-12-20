@@ -29,7 +29,7 @@
       radial-gradient(800px 800px at 50% 120%, rgba(110,231,255,.10) 0%, transparent 60%),
       linear-gradient(180deg,var(--bg) 0%, #070911 100%);
     color:var(--text);
-    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Inter,Helvetica,Arial,sans-serif;
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Inter,Helvetica,Arial,"Microsoft YaHei UI","PingFang SC","Noto Sans SC",sans-serif;
     display:flex;align-items:center;justify-content:center;
     padding:8px;
     overflow:hidden;
@@ -333,24 +333,24 @@
   <!-- LEFT -->
   <div class="side">
     <div class="card" id="holdCard">
-      <h2>Hold</h2>
+      <h2 data-i18n="hold">Hold</h2>
       <canvas id="hold"></canvas>
     </div>
     <div class="card keys-card">
-      <h2>Controls</h2>
+      <h2 data-i18n="controls">Controls</h2>
       <div class="keys">
-        <div><kbd>←</kbd><kbd>→</kbd></div><div>Move</div>
-        <div><kbd>↓</kbd></div><div>Soft drop</div>
-        <div><kbd>↑</kbd><kbd>X</kbd></div><div>Rotate</div>
-        <div><kbd>Z</kbd></div><div>Rotate back</div>
-        <div><kbd>Space</kbd></div><div>Hard drop</div>
-        <div><kbd>C</kbd></div><div>Hold</div>
-        <div><kbd>P</kbd></div><div>Pause</div>
-        <div><kbd>M</kbd><kbd>N</kbd></div><div>Music · next remix</div>
+        <div><kbd>←</kbd><kbd>→</kbd></div><div data-i18n="k.move">Move</div>
+        <div><kbd>↓</kbd></div><div data-i18n="k.soft">Soft drop</div>
+        <div><kbd>↑</kbd><kbd>X</kbd></div><div data-i18n="k.rotate">Rotate</div>
+        <div><kbd>Z</kbd></div><div data-i18n="k.rotback">Rotate back</div>
+        <div><kbd>Space</kbd></div><div data-i18n="k.hard">Hard drop</div>
+        <div><kbd>C</kbd></div><div data-i18n="k.hold">Hold</div>
+        <div><kbd>P</kbd></div><div data-i18n="k.pause">Pause</div>
+        <div><kbd>M</kbd><kbd>N</kbd></div><div data-i18n="k.music">Music · next remix</div>
       </div>
     </div>
     <div class="toolbar">
-      <button class="icon-btn" id="btnPause">PAUSE</button>
+      <button class="icon-btn" id="btnPause" data-i18n="btn.pause">PAUSE</button>
       <button class="icon-btn" id="btnSound">SOUND</button>
     </div>
   </div>
@@ -361,7 +361,7 @@
       <canvas id="stage" aria-hidden="true"></canvas>
       <canvas id="board"></canvas>
       <canvas id="fx" aria-hidden="true"></canvas>
-      <div class="combo" id="combo" aria-live="polite"><b id="comboN">×2</b><span>Combo</span></div>
+      <div class="combo" id="combo" aria-live="polite"><b id="comboN">×2</b><span data-i18n="combo">Combo</span></div>
       <div class="b2b" id="b2b"><i aria-hidden="true"></i>B2B</div>
       <div class="level-card" id="levelCard" aria-live="polite">
         <span id="lcLevel">LEVEL 2</span><b id="lcName">Dacha Lo-Fi</b><em id="lcGenre">Lo-fi hip-hop remix</em>
@@ -369,11 +369,11 @@
       <div id="toast"></div>
       <div class="overlay show" id="overlay">
         <h1 id="ovTitle">TETRIS-IFY</h1>
-        <p id="ovText">Stack the blocks. Remix the classic. Every level Tetris-ifies the old Russian tune into a new style.</p>
+        <p id="ovText" data-i18n="ov.text">Stack the blocks. Remix the classic. Every level Tetris-ifies the old Russian tune into a new style.</p>
         <div class="score-line" id="ovScore" style="display:none"></div>
-        <button class="btn" id="ovBtn">Play</button>
-        <button class="btn ghost" id="ovBtn2" style="display:none">Restart</button>
-        <button class="btn ghost" id="ovBtn3" style="display:none">Title screen</button>
+        <button class="btn" id="ovBtn" data-i18n="ov.play">Play</button>
+        <button class="btn ghost" id="ovBtn2" style="display:none" data-i18n="ov.restart">Restart</button>
+        <button class="btn ghost" id="ovBtn3" style="display:none" data-i18n="ov.title">Title screen</button>
       </div>
     </div>
 
@@ -385,9 +385,9 @@
         <button data-act="right">→</button>
       </div>
       <div class="row">
-        <button data-act="soft">↓<small>SOFT</small></button>
-        <button data-act="hard">⤓<small>DROP</small></button>
-        <button data-act="hold">⇄<small>HOLD</small></button>
+        <button data-act="soft">↓<small data-i18n="touch.soft">SOFT</small></button>
+        <button data-act="hard">⤓<small data-i18n="touch.drop">DROP</small></button>
+        <button data-act="hold">⇄<small data-i18n="touch.hold">HOLD</small></button>
       </div>
     </div>
   </div>
@@ -396,19 +396,19 @@
   <div class="side music-side">
     <div class="card stats-card">
       <div class="grid">
-        <div class="stat"><span>Score</span><b class="big" id="score">0</b></div>
-        <div class="stat" id="bestStat"><span>Best</span><b id="best">0</b></div>
-        <div class="stat"><span>Lines</span><b id="lines">0</b></div>
-        <div class="stat"><span>Level</span><b id="level">1</b></div>
+        <div class="stat"><span data-i18n="stat.score">Score</span><b class="big" id="score">0</b></div>
+        <div class="stat" id="bestStat"><span data-i18n="stat.best">Best</span><b id="best">0</b></div>
+        <div class="stat"><span data-i18n="stat.lines">Lines</span><b id="lines">0</b></div>
+        <div class="stat"><span data-i18n="stat.level">Level</span><b id="level">1</b></div>
       </div>
     </div>
     <div class="card" id="nextCard">
-      <h2>Next</h2>
+      <h2 data-i18n="next">Next</h2>
       <canvas id="next"></canvas>
     </div>
-    <div class="card music-card" id="musicCard" aria-label="Remix player">
+    <div class="card music-card" id="musicCard" aria-label="Remix player" data-i18n-aria="remix.player">
       <div class="music-heading">
-        <h2>Remix</h2>
+        <h2 data-i18n="remix">Remix</h2>
         <span class="music-status" id="musicStatus" aria-live="polite">Title theme</span>
         <span class="eq" id="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
       </div>
@@ -419,66 +419,71 @@
           <div class="music-artist" id="musicGenre">Korobeiniki · Ambient</div>
         </div>
       </div>
-      <div class="remix-chain" id="remixChain" aria-label="Remix chain"></div>
+      <div class="remix-chain" id="remixChain" aria-label="Remix chain" data-i18n-aria="remix.chainAria"></div>
       <div class="music-controls">
-        <button class="music-control" id="musicPrev" type="button" aria-label="Previous remix">⏮</button>
+        <button class="music-control" id="musicPrev" type="button" aria-label="Previous remix" data-i18n-aria="remix.prev">⏮</button>
         <button class="music-control primary" id="musicPlay" type="button" aria-label="Turn music off">❚❚</button>
-        <button class="music-control" id="musicNext" type="button" aria-label="Next remix">⏭</button>
+        <button class="music-control" id="musicNext" type="button" aria-label="Next remix" data-i18n-aria="remix.next">⏭</button>
       </div>
-      <label class="music-source-label" for="trackSelect">Soundtrack</label>
-      <select class="music-select" id="trackSelect" aria-label="Choose the soundtrack"></select>
+      <label class="music-source-label" for="trackSelect" data-i18n="soundtrack">Soundtrack</label>
+      <select class="music-select" id="trackSelect" aria-label="Choose the soundtrack" data-i18n-aria="soundtrack.choose"></select>
       <div class="music-level">
-        <label for="levelTrackBehavior">On level-up</label>
+        <label for="levelTrackBehavior" data-i18n="onLevelUp">On level-up</label>
         <select class="music-level-select" id="levelTrackBehavior">
-          <option value="every">New remix every level</option>
-          <option value="every2">New remix every 2 levels</option>
-          <option value="off">Keep the current remix</option>
+          <option value="every" data-i18n="lvl.every">New remix every level</option>
+          <option value="every2" data-i18n="lvl.every2">New remix every 2 levels</option>
+          <option value="off" data-i18n="lvl.off">Keep the current remix</option>
         </select>
       </div>
-      <label class="music-volume"><span>Music</span><input class="music-range" id="musicVolume" type="range" min="0" max="100" aria-label="Music volume"></label>
-      <label class="music-volume"><span>Effects</span><input class="music-range" id="sfxVolume" type="range" min="0" max="100" aria-label="Sound effects volume"></label>
-      <p class="music-hint">Each level Tetris-ifies the classic into a new style. Your moves play in the song's key.</p>
+      <label class="music-volume"><span data-i18n="vol.music">Music</span><input class="music-range" id="musicVolume" type="range" min="0" max="100" aria-label="Music volume" data-i18n-aria="vol.musicAria"></label>
+      <label class="music-volume"><span data-i18n="vol.fx">Effects</span><input class="music-range" id="sfxVolume" type="range" min="0" max="100" aria-label="Sound effects volume" data-i18n-aria="vol.fxAria"></label>
+      <p class="music-hint" data-i18n="music.hint">Each level Tetris-ifies the classic into a new style. Your moves play in the song's key.</p>
     </div>
   </div>
 
 </div>
 
-<div id="title" class="intro" role="dialog" aria-label="Tetris-ify title screen">
+<div id="title" class="intro" role="dialog" aria-label="Tetris-ify title screen" data-i18n-aria="t.dialog">
   <canvas id="tBg" aria-hidden="true"></canvas>
   <div class="t-grain" aria-hidden="true"></div>
   <div class="t-vignette" aria-hidden="true"></div>
   <img id="tLogo" src="./assets/songlabs.webp" alt="SONG Labs">
-  <div class="t-brand" aria-hidden="true"><b>SONG LABS</b><span>Original game &amp; music</span></div>
+  <div class="t-lang t-seg" role="group" aria-label="Language / 语言"><button type="button" data-lang="en">EN</button><button type="button" data-lang="zh">中文</button></div>
+  <div class="t-brand" aria-hidden="true"><b>SONG LABS</b><span data-i18n="t.brand">Original game &amp; music</span></div>
   <div class="t-center">
     <div class="t-glow" aria-hidden="true"></div>
-    <div class="t-presents">SONG Labs presents</div>
+    <div class="t-presents" data-i18n="t.presents">SONG Labs presents</div>
     <canvas id="tWord" role="img" aria-label="TETRIS-IFY"></canvas>
-    <div class="t-sub" id="tSub" aria-label="Stack the blocks. Remix the classic."></div>
+    <div class="t-sub" id="tSub" aria-label="Stack the blocks. Remix the classic." data-i18n-aria="t.sub"></div>
     <div class="t-panel">
-      <button id="tPlay" class="t-play" type="button">PLAY<kbd>Enter</kbd></button>
-      <div class="t-label">Soundtrack</div>
-      <div class="t-cards" id="tCards" aria-label="Choose a remix"></div>
+      <button id="tPlay" class="t-play" type="button"><span data-i18n="t.play">PLAY</span><kbd>Enter</kbd></button>
+      <div class="t-label" data-i18n="soundtrack">Soundtrack</div>
+      <div class="t-cards" id="tCards" aria-label="Choose a remix" data-i18n-aria="t.chooseRemix"></div>
       <div class="t-row">
-        <div class="t-stats"><span>Best<b id="tBest">0</b></span><span id="tLast"></span></div>
-        <button id="tSettingsBtn" class="t-link" type="button" aria-expanded="false">Settings</button>
+        <div class="t-stats"><span><span data-i18n="t.best">Best</span><b id="tBest">0</b></span><span id="tLast"></span></div>
+        <button id="tSettingsBtn" class="t-link" type="button" aria-expanded="false" data-i18n="t.settings">Settings</button>
       </div>
       <div class="t-settings" id="tSettings">
-        <span>Visuals<span class="t-seg">
-          <button type="button" data-vis="psy">Psychedelic</button><button type="button" data-vis="classic">Classic</button>
+        <span><span data-i18n="set.lang">Language</span><span class="t-seg">
+          <button type="button" data-lang="en">English</button><button type="button" data-lang="zh">中文</button>
         </span></span>
-        <span>Visual effects<span class="t-seg">
-          <button type="button" data-fx="full">Full</button><button type="button" data-fx="subtle">Subtle</button><button type="button" data-fx="off">Off</button>
+        <span><span data-i18n="set.visuals">Visuals</span><span class="t-seg">
+          <button type="button" data-vis="psy" data-i18n="set.psy">Psychedelic</button><button type="button" data-vis="classic" data-i18n="set.classic">Classic</button>
         </span></span>
-        <span>Screen shake<button type="button" class="t-toggle" id="tShake" aria-pressed="true">On</button></span>
+        <span><span data-i18n="set.fx">Visual effects</span><span class="t-seg">
+          <button type="button" data-fx="full" data-i18n="set.full">Full</button><button type="button" data-fx="subtle" data-i18n="set.subtle">Subtle</button><button type="button" data-fx="off" data-i18n="set.off">Off</button>
+        </span></span>
+        <span><span data-i18n="set.shake">Screen shake</span><button type="button" class="t-toggle" id="tShake" aria-pressed="true">On</button></span>
       </div>
     </div>
   </div>
   <footer class="t-foot">
-    <span><kbd>Enter</kbd>Play</span><span><kbd>← →</kbd>Remix</span><span><kbd>M</kbd>Music</span>
-    <span><kbd>F11</kbd>Fullscreen</span><span class="t-copy">© SONG Labs</span>
+    <span><kbd>Enter</kbd><span data-i18n="f.play">Play</span></span><span><kbd>← →</kbd><span data-i18n="f.remix">Remix</span></span><span><kbd>M</kbd><span data-i18n="f.music">Music</span></span>
+    <span><kbd>F11</kbd><span data-i18n="f.full">Fullscreen</span></span><span class="t-copy">© SONG Labs</span>
   </footer>
 </div>
 
+<script src="./i18n.js"></script>
 <script src="./psy.js"></script>
 <script src="./fx.js"></script>
 <script src="./audio.js"></script>
@@ -533,6 +538,8 @@ const gravityMs = lvl => Math.pow(0.8 - (lvl - 1) * 0.007, lvl - 1) * 1000;
 
 /* ============================ canvases ============================ */
 const $ = id => document.getElementById(id);
+const I18N = window.TetrisifyI18n;
+const tr = (k, v) => I18N ? I18N.t(k, v) : k;
 const boardCv = $('board'), bctx = boardCv.getContext('2d');
 const nextCv  = $('next'),  nctx = nextCv.getContext('2d');
 const holdCv  = $('hold'),  hctx = holdCv.getContext('2d');
@@ -737,13 +744,14 @@ function paintCombo(bump, fire){
 function showLevelCard(){
   const A = audio(), st = A && A.state(), s = st && st.style ? A.styles.find(x => x.id === st.style) : null;
   const el = $('levelCard');
-  $('lcLevel').textContent = 'LEVEL ' + level;
-  $('lcName').textContent = s ? s.name : 'Level up';
-  $('lcGenre').textContent = s ? s.genre + ' remix' : 'Faster now';
+  const sl = s && (I18N ? I18N.style(s) : s);
+  $('lcLevel').textContent = tr('lc.level', { n: level });
+  $('lcName').textContent = sl ? sl.name : tr('lc.up');
+  $('lcGenre').textContent = sl ? tr('lc.genre', { genre: sl.genre }) : tr('lc.faster');
   el.style.setProperty('--c1', s ? s.colors[0] : '#6ee7ff');
   el.style.setProperty('--c2', s ? s.colors[1] : '#a78bfa');
   if (fxMode !== 'off'){ el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
-  else toast('LEVEL ' + level);
+  else toast(tr('lc.level', { n: level }));
   fx.levelUp(s && s.colors);
   if (psy) psy.pulse(.7);
 }
@@ -955,8 +963,8 @@ function applyClear(){
   const levelled = newLevel > level;
   level = newLevel;
 
-  let label = spin ? (spin === 'tspin' ? 'T-SPIN ' : 'T-SPIN MINI ') : '';
-  label += ['','SINGLE','DOUBLE','TRIPLE','TETRIS'][n];
+  let label = spin ? tr(spin === 'tspin' ? 'tspin' : 'tspinMini') + ' ' : '';
+  label += tr('clr.' + n);
   if (b2b) label = 'B2B ' + label;
   if (combo > 0) label += '  ×' + (combo + 1);
   toast(n === 4 ? label + '!' : label, difficult ? 'big' : '');
@@ -968,7 +976,7 @@ function applyClear(){
   }
   if (perfect){
     fx.perfect(); sfx('perfect');
-    setTimeout(() => toast('PERFECT CLEAR', 'big gold'), 380);
+    setTimeout(() => toast(tr('perfect'), 'big gold'), 380);
   }
   if (levelled){
     if (audio()) audio().levelUp(level);
@@ -992,11 +1000,8 @@ function gameOver(){
   setDanger(false); paintCombo();
   if (audio()) audio().gameOver();
   updateHUD();
-  showOverlay('GAME OVER',
-    isBest ? 'A new personal best. Nicely done.' : 'Nice run — the stack won this time.',
-    'Play again',
-    `Score <b>${score.toLocaleString()}</b> · Lines <b>${lines}</b> · Level <b>${level}</b><br>` +
-    `Best <b>${best.toLocaleString()}</b>`);
+  lastWasBest = isBest;
+  paintOverlay();
   draw();
 }
 
@@ -1233,6 +1238,13 @@ function showOverlay(title, text, btn, scoreLine){
   $('overlay').classList.add('show');
 }
 const hideOverlay = () => $('overlay').classList.remove('show');
+let lastWasBest = false;
+function paintOverlay(){
+  if (state === 'paused') showOverlay(tr('ov.paused'), tr('ov.take'), tr('ov.resume'));
+  else if (state === 'over') showOverlay(tr('ov.over'),
+    tr(lastWasBest ? 'ov.newBest' : 'ov.niceRun'), tr('ov.again'),
+    tr('ov.scoreLine', { score: score.toLocaleString(), lines, level, best: best.toLocaleString() }));
+}
 
 /* ============================ sound ============================ */
 const audio = () => window.TetrisifyAudio;
@@ -1364,7 +1376,7 @@ function togglePause(){
     state = 'paused';
     held.left = held.right = false; softHeld = false;
     if (audio()) audio().gamePause();
-    showOverlay('PAUSED', 'Take your time.', 'Resume');
+    paintOverlay();
   } else if (state === 'paused'){
     startOrResume();
   }
@@ -1424,10 +1436,14 @@ $('btnSound').addEventListener('click', e => {
 });
 function paintSoundBtn(){
   const b = $('btnSound');
-  b.textContent = soundOn ? 'SOUND' : 'MUTED';
+  b.textContent = tr(soundOn ? 'btn.sound' : 'btn.muted');
   b.style.color = soundOn ? '' : 'rgba(255,255,255,.24)';
 }
 paintSoundBtn();
+if (I18N) I18N.onChange(() => {
+  paintSoundBtn();
+  if ($('overlay').classList.contains('show')) paintOverlay();
+});
 
 document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'playing') togglePause(); });
 window.addEventListener('resize', layout);

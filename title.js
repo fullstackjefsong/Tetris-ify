@@ -44,14 +44,16 @@ function skipIntro(){
 }
 
 /* ---------- typewriter subtitle ---------- */
-const SUB = 'Stack the blocks. Remix the classic.';
+const I18N = window.TetrisifyI18n;
+const tr = (k, v, en) => I18N ? I18N.t(k, v) : en;
+const SUB = () => tr('t.sub', null, 'Stack the blocks. Remix the classic.');
 let subTimer;
 function typeSub(){
   clearInterval(subTimer);
-  const el = $('tSub');
-  if (reduce){ el.textContent = SUB; return; }
+  const el = $('tSub'), sub = SUB();
+  if (reduce){ el.textContent = sub; return; }
   let i = 0; el.textContent = '';
-  subTimer = setInterval(() => { el.textContent = SUB.slice(0, ++i); if (i >= SUB.length) clearInterval(subTimer); }, 38);
+  subTimer = setInterval(() => { el.textContent = sub.slice(0, ++i); if (i >= sub.length) clearInterval(subTimer); }, 38);
 }
 
 /* ---------- block wordmark ---------- */
@@ -242,15 +244,14 @@ const cardsEl = $('tCards');
 const cards = [];
 function buildCards(){
   const a = A(); if (!a) return;
-  const items = [{ id: 'chain', name: 'Auto remix', tag: 'EVERY LEVEL', colors: ['#67e8f9', '#f472b6'] }]
-    .concat(a.styles.map(s => ({ id: s.id, name: s.name, tag: s.tag, colors: s.colors })));
+  const items = [{ id: 'chain', colors: ['#67e8f9', '#f472b6'] }]
+    .concat(a.styles.map(s => ({ id: s.id, style: s, colors: s.colors })));
   for (const it of items){
     const b = document.createElement('button');
     b.className = 't-card'; b.type = 'button'; b.dataset.id = it.id;
     b.style.setProperty('--c1', it.colors[0]); b.style.setProperty('--c2', it.colors[1]);
     b.innerHTML = '<b></b><span></span>';
-    b.firstChild.textContent = it.name; b.lastChild.textContent = it.tag;
-    b.title = it.id === 'chain' ? 'A new remix every level' : 'Play only this remix';
+    b._style = it.style;
     b.addEventListener('pointerenter', () => hover(it.id));
     b.addEventListener('focus', () => hover(it.id));
     b.addEventListener('pointerleave', () => hover(null));
@@ -258,7 +259,16 @@ function buildCards(){
     b.addEventListener('click', () => pick(it.id));
     cardsEl.appendChild(b); cards.push(b);
   }
+  labelCards();
   paintCards();
+}
+function labelCards(){
+  for (const b of cards){
+    const s = b._style, l = s ? (I18N ? I18N.style(s) : s) : null;
+    b.firstChild.textContent = l ? l.name : tr('t.auto', null, 'Auto remix');
+    b.lastChild.textContent = l ? l.tag : tr('t.everyLevel', null, 'EVERY LEVEL');
+    b.title = l ? tr('t.oneTip', null, 'Play only this remix') : tr('t.autoTip', null, 'A new remix every level');
+  }
 }
 let hoverTimer;
 function hover(id){
@@ -289,7 +299,7 @@ function paintSettings(){
   for (const b of root.querySelectorAll('[data-fx]')) b.classList[b.dataset.fx === g.fxMode ? 'add' : 'remove']('on');
   for (const b of root.querySelectorAll('[data-vis]')) b.classList[b.dataset.vis === g.visuals ? 'add' : 'remove']('on');
   const s = $('tShake');
-  s.classList[g.shake ? 'add' : 'remove']('on'); s.textContent = g.shake ? 'On' : 'Off';
+  s.classList[g.shake ? 'add' : 'remove']('on'); s.textContent = g.shake ? tr('on', null, 'On') : tr('off', null, 'Off');
   s.setAttribute('aria-pressed', g.shake ? 'true' : 'false');
 }
 $('tSettingsBtn').addEventListener('click', () => {
@@ -310,6 +320,14 @@ $('tShake').addEventListener('click', () => {
   const g = G(); if (g){ g.setShake(!g.shake); paintSettings(); }
   const a = A(); if (a) a.sfx('ui');
 });
+for (const b of root.querySelectorAll('[data-lang]')) b.addEventListener('click', () => {
+  if (I18N) I18N.set(b.dataset.lang);
+  const a = A(); if (a) a.sfx('ui');
+});
+if (I18N) I18N.onChange(() => {
+  labelCards(); paintSettings(); paintStats();
+  clearInterval(subTimer); $('tSub').textContent = SUB();
+});
 
 /* ---------- stats ---------- */
 function paintStats(){
@@ -317,7 +335,8 @@ function paintStats(){
   $('tBest').textContent = best.toLocaleString();
   let last = null;
   try { last = JSON.parse(localStorage.getItem('tetrisify-last') || 'null'); } catch (e){}
-  $('tLast').innerHTML = last ? `Last run <b>${(+last.score).toLocaleString()}</b> · L${+last.level} · ${+last.lines} lines` : '';
+  $('tLast').innerHTML = last ? tr('t.lastRun', { score: (+last.score).toLocaleString(), level: +last.level, lines: +last.lines },
+    `Last run <b>${(+last.score).toLocaleString()}</b> · L${+last.level} · ${+last.lines} lines`) : '';
 }
 
 /* ---------- play / show / hide ---------- */

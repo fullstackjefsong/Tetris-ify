@@ -59,6 +59,7 @@ global.setTimeout = (fn) => 0;
 global.clearTimeout = noop;
 global.__x = {};
 
+new Function(fs.readFileSync(__dirname + '/../i18n.js', 'utf8'))();
 new Function(patched)();
 const X = global.__x;
 

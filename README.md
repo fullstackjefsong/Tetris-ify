@@ -38,7 +38,7 @@ such as hard drops and Tetrises.
 
 ## Install
 
-Download `Tetris-ify-Setup-1.4.0.exe` (Windows ARM64) from
+Download `Tetris-ify-Setup-1.5.0.exe` (Windows ARM64) from
 [Releases](https://github.com/fullstackjefsong/Tetris-ify/releases/latest), or build it yourself
 into `dist\` with `npm run dist`. The installer adds Start-menu and desktop shortcuts.
 It is not code-signed, so on first run Windows SmartScreen will show a warning: choose
@@ -92,6 +92,11 @@ game-over menu to return to the title screen.
 **Settings → Effects** can be set to Full, Subtle, or Off, and screen shake can be turned off
 separately.
 
+## Language
+
+The interface is available in English (default) and Simplified Chinese (简体中文). Switch with the
+**EN | 中文** toggle in the title screen's top-right corner or **Settings → Language**; the choice is saved.
+
 ## Visuals
 
 **Settings → Visuals** switches between **Psychedelic** (the default) and **Classic**. Psychedelic mode puts a
@@ -115,6 +120,7 @@ npm run dist           # build the Windows installer into dist\
 | File | Purpose |
 |---|---|
 | `index.html` | Game logic, rendering, input, and layout |
+| `i18n.js` | Interface text in English and Simplified Chinese |
 | `psy.js` | Psychedelic WebGL backdrop (liquid light show) |
 | `fx.js` | Gameplay effects layer (particles, sweeps, shake, combo heat, beat glow) |
 | `title.js` / `title.css` | Title screen |

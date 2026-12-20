@@ -949,6 +949,9 @@ document.addEventListener('visibilitychange', () => {
 
 /* ============================ UI ============================ */
 const $ = id => document.getElementById(id);
+const I18N = window.TetrisifyI18n;
+const tr = (k, v, en) => I18N ? I18N.t(k, v) : en;
+const loc = s => I18N ? I18N.style(s) : s;
 let ui = null;
 function bindUI(){
   if (!$('musicCard')) return;
@@ -958,18 +961,10 @@ function bindUI(){
     music: $('musicVolume'), sfx: $('sfxVolume'), eq: $('eq')
   };
   const sel = ui.select;
-  const g1 = document.createElement('optgroup'); g1.label = 'Remix chain';
-  g1.appendChild(new Option('Auto — a new remix each level', 'chain'));
-  const g2 = document.createElement('optgroup'); g2.label = 'Lock one remix';
-  for (const s of STYLES) g2.appendChild(new Option(`${s.name} · ${s.genre}`, s.id));
-  const g3 = document.createElement('optgroup'); g3.label = 'Quiet';
-  g3.appendChild(new Option('Music off (effects only)', 'off'));
-  sel.append(g1, g2, g3);
 
   for (const [i, s] of STYLES.entries()){
     const b = document.createElement('button');
-    b.type = 'button'; b.className = 'remix-pill'; b.title = `${s.name} · ${s.genre}`;
-    b.setAttribute('aria-label', `Play ${s.name}`);
+    b.type = 'button'; b.className = 'remix-pill';
     b.style.background = `linear-gradient(135deg, ${s.colors[0]}, ${s.colors[1]})`;
     b.addEventListener('click', e => {
       e.currentTarget.blur();
@@ -982,6 +977,7 @@ function bindUI(){
     ui.chain.appendChild(b);
   }
 
+  fillSelect();
   sel.addEventListener('change', () => {
     st.source = sel.value; st.offset = 0;
     LS.set('tetrisify-source', st.source);
@@ -1005,8 +1001,28 @@ function bindUI(){
   tap($('musicPrev'), API.prev);
   tap($('musicNext'), API.next);
   tap(ui.play, API.toggleMusic);
+  if (I18N) I18N.onChange(() => { fillSelect(); render(); });
   render();
   requestAnimationFrame(drawEq);
+}
+
+function fillSelect(){
+  const sel = ui.select;
+  sel.textContent = '';
+  const g1 = document.createElement('optgroup'); g1.label = tr('sel.chain', null, 'Remix chain');
+  g1.appendChild(new Option(tr('sel.auto', null, 'Auto — a new remix each level'), 'chain'));
+  const g2 = document.createElement('optgroup'); g2.label = tr('sel.lock', null, 'Lock one remix');
+  for (const s of STYLES){ const l = loc(s); g2.appendChild(new Option(`${l.name} · ${l.genre}`, s.id)); }
+  const g3 = document.createElement('optgroup'); g3.label = tr('sel.quiet', null, 'Quiet');
+  g3.appendChild(new Option(tr('sel.off', null, 'Music off (effects only)'), 'off'));
+  sel.append(g1, g2, g3);
+  sel.value = st.source;
+  STYLES.forEach((s, i) => {
+    const b = ui.chain.children[i]; if (!b) return;
+    const l = loc(s);
+    b.title = `${l.name} · ${l.genre}`;
+    b.setAttribute('aria-label', tr('pill.play', { name: l.name }, `Play ${s.name}`));
+  });
 }
 
 function render(){
@@ -1014,22 +1030,24 @@ function render(){
   const cur = eng && eng.current();
   const s = cur ? cur.style : (wantedStyle() || selectedStyle() || STYLES[0]);
   const playing = !!cur;
-  ui.art.textContent = s.tag;
+  const l = loc(s);
+  ui.art.textContent = l.tag;
   ui.art.style.background = `linear-gradient(135deg, ${s.colors[0]}, ${s.colors[1]})`;
   ui.art.classList.toggle('off', !playing);
-  ui.track.textContent = playing ? s.name : (st.musicOn && st.source !== 'off' ? s.name : 'Music off');
-  ui.genre.textContent = `Korobeiniki · ${s.genre}`;
+  ui.track.textContent = playing ? l.name : (st.musicOn && st.source !== 'off' ? l.name : tr('music.off', null, 'Music off'));
+  ui.genre.textContent = `${tr('korobeiniki', null, 'Korobeiniki')} · ${l.genre}`;
   let status;
-  if (!st.musicOn || st.source === 'off') status = 'Effects only';
-  else if (st.phase === 'paused') status = 'Paused';
-  else if ((st.phase === 'menu' || st.phase === 'over') && !st.preview) status = 'Title theme';
-  else if (st.source === 'chain') status = `Level ${st.level} · remix ${STYLES.indexOf(s) + 1}/${STYLES.length}`;
-  else status = 'Locked';
+  if (!st.musicOn || st.source === 'off') status = tr('st.fxOnly', null, 'Effects only');
+  else if (st.phase === 'paused') status = tr('st.paused', null, 'Paused');
+  else if ((st.phase === 'menu' || st.phase === 'over') && !st.preview) status = tr('st.title', null, 'Title theme');
+  else if (st.source === 'chain') status = tr('st.chain', { level: st.level, i: STYLES.indexOf(s) + 1, n: STYLES.length },
+    `Level ${st.level} · remix ${STYLES.indexOf(s) + 1}/${STYLES.length}`);
+  else status = tr('st.locked', null, 'Locked');
   ui.status.textContent = status;
   const active = STYLES.indexOf(s);
   [...ui.chain.children].forEach((b, i) => b.classList.toggle('on', i === active && playing));
   ui.play.textContent = st.musicOn && st.source !== 'off' ? '❚❚' : '▶';
-  ui.play.setAttribute('aria-label', st.musicOn ? 'Turn music off' : 'Turn music on');
+  ui.play.setAttribute('aria-label', st.musicOn ? tr('music.turnOff', null, 'Turn music off') : tr('music.turnOn', null, 'Turn music on'));
   ui.select.value = st.source;
   ui.level.disabled = st.source !== 'chain';
   ui.eq.classList.toggle('live', playing && !st.muted);

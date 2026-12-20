@@ -80,6 +80,29 @@ const inkOf = (page, sel) => page.evaluate(sel => {
     !document.documentElement.classList.contains('psy') && localStorage.getItem('tetrisify-visuals') === 'classic' &&
     getComputedStyle(document.getElementById('psy')).display === 'none'));
   await page.click('[data-vis="psy"]');
+  ok('the UI defaults to English', await page.evaluate(() =>
+    document.documentElement.lang === 'en' && document.querySelector('#tPlay span').textContent === 'PLAY'));
+  await page.click('.t-lang [data-lang="zh"]');
+  const zh = await page.evaluate(() => ({
+    lang: document.documentElement.lang, saved: localStorage.getItem('tetrisify-lang'),
+    sub: document.getElementById('tSub').textContent, play: document.querySelector('#tPlay span').textContent,
+    card: document.querySelector('.t-card[data-id="xmas"] b').textContent,
+    auto: document.querySelector('.t-card[data-id="chain"] b').textContent,
+    seg: document.querySelector('#tSettings [data-lang="zh"]').classList.contains('on'),
+    opt: [...document.querySelectorAll('#trackSelect option')].map(o => o.textContent).join('|'),
+    sound: document.getElementById('btnSound').textContent, hold: document.querySelector('#holdCard h2').textContent
+  }));
+  ok('the title-screen toggle switches to Simplified Chinese and saves it',
+    zh.lang === 'zh-CN' && zh.saved === 'zh' && zh.seg && zh.play === '开始' && zh.sub === '堆叠方块，重混经典。',
+    JSON.stringify(zh));
+  ok('remix names, the soundtrack list and the game HUD are translated',
+    zh.card === '雪花水晶球' && zh.auto === '自动混音' && zh.opt.includes('月下上海') && zh.sound === '声音' && zh.hold === '暂存',
+    JSON.stringify(zh));
+  await page.click('#tSettings [data-lang="en"]');
+  ok('the Settings language switch returns to English', await page.evaluate(() =>
+    document.documentElement.lang === 'en' && localStorage.getItem('tetrisify-lang') === 'en' &&
+    document.getElementById('tSub').textContent === 'Stack the blocks. Remix the classic.' &&
+    document.querySelector('.t-card[data-id="xmas"] b').textContent === 'Snow Globe'));
   ok('board canvas has real pixels', await page.evaluate(() =>
     document.getElementById('board').width > 200));
   ok('next preview is drawn', (await inkOf(page, '#next')) > 0.02,
@@ -141,6 +164,14 @@ const inkOf = (page, sel) => page.evaluate(sel => {
   ok('the game-over screen shows the final score', await page.evaluate(() =>
     document.getElementById('ovTitle').textContent === 'GAME OVER' &&
     document.getElementById('ovScore').textContent.includes('Score')));
+  ok('an open game-over screen re-renders when the language changes', await page.evaluate(() => {
+    window.TetrisifyI18n.set('zh');
+    const zh = document.getElementById('ovTitle').textContent === '游戏结束' &&
+      document.getElementById('ovScore').textContent.includes('得分') &&
+      document.getElementById('ovBtn').textContent === '再来一局';
+    window.TetrisifyI18n.set('en');
+    return zh && document.getElementById('ovTitle').textContent === 'GAME OVER';
+  }));
 
   const finalScore = await page.textContent('#score');
   await page.keyboard.press('Space');          // mashing space must NOT skip the screen

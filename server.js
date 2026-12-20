@@ -9,6 +9,7 @@ const FILES = new Map([
   ['index.html', 'text/html; charset=utf-8'],
   ['audio.js', 'text/javascript; charset=utf-8'],
   ['psy.js', 'text/javascript; charset=utf-8'],
+  ['i18n.js', 'text/javascript; charset=utf-8'],
   ['fx.js', 'text/javascript; charset=utf-8'],
   ['title.js', 'text/javascript; charset=utf-8'],
   ['title.css', 'text/css; charset=utf-8'],

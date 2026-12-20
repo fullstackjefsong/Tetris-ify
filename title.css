@@ -149,6 +149,11 @@ html.psy .t-card{background:rgba(10,8,26,.4)}
 .t-foot kbd{font:600 calc(10.5px * var(--tz)) ui-monospace,Consolas,monospace;padding:2px 6px;border-radius:5px;
   border:1px solid rgba(255,255,255,.14);color:rgba(232,236,248,.7);margin-right:5px}
 .t-foot .t-copy{color:rgba(253,231,196,.5)}
+.t-lang{position:absolute;z-index:3;right:calc(28px * var(--tz));top:calc(40px * var(--tz));margin-left:0;
+  background:rgba(8,6,22,.35);backdrop-filter:blur(6px);opacity:0;transition:opacity .5s ease .5s}
+#title.docked .t-lang,#title.ready .t-lang{opacity:1}
+html:lang(zh-CN) .t-presents{letter-spacing:.4em}
+html:lang(zh-CN) .t-sub{letter-spacing:.14em}
 
 @media (max-width:760px){
   .t-cards{grid-template-columns:repeat(3,1fr)}
