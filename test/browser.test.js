@@ -99,10 +99,17 @@ const inkOf = (page, sel) => page.evaluate(sel => {
   await page.evaluate(() => { document.getElementById('tSongReel').focus(); });
   for (let i = 0; i < 2; i++) await page.keyboard.press('ArrowUp');
   await page.waitForTimeout(900);
-  ok('spinning back to Shuffle saves it', await page.evaluate(() => localStorage.getItem('tetrisify-song')) === 'shuffle');  await page.click('#tSettingsBtn');
+  ok('spinning back to Shuffle saves it', await page.evaluate(() => localStorage.getItem('tetrisify-song')) === 'shuffle');
+  await page.click('#tSettingsBtn');
   await page.click('[data-fx="subtle"]');
   ok('the effects setting is saved', await page.evaluate(() => localStorage.getItem('tetrisify-fx')) === 'subtle');
+  await page.click('[data-fx="wild"]');
+  ok('Wild effects are offered, saved and switch the page into wild mode', await page.evaluate(() =>
+    localStorage.getItem('tetrisify-fx') === 'wild' && document.documentElement.classList.contains('wild') &&
+    getComputedStyle(document.getElementById('wild')).display === 'block' && document.querySelectorAll('[data-fx]').length === 4));
   await page.click('[data-fx="full"]');
+  ok('leaving Wild turns its layer off', await page.evaluate(() =>
+    !document.documentElement.classList.contains('wild') && getComputedStyle(document.getElementById('wild')).display === 'none'));
   await page.click('#tShake'); await page.click('#tShake');
   ok('the shake toggle round-trips', await page.evaluate(() => localStorage.getItem('tetrisify-shake')) === '1');
   ok('psychedelic visuals are on by default with a live WebGL backdrop', await page.evaluate(() =>
@@ -198,9 +205,26 @@ const inkOf = (page, sel) => page.evaluate(sel => {
   await page.waitForTimeout(100);
   ok('rotate and move cause no errors', errors.length === 0, errors.join(' | '));
 
+  section('Wild effects');
+  await page.evaluate(() => window.TetrisifyGame.setFx('wild'));
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(60);
+  const wildKick = await page.evaluate(() => {
+    const t = document.querySelector('.board-wrap').style.transform, m = t.match(/translate\(([-\d.]+)px, ?([-\d.]+)px\) rotate\(([-\d.]+)deg\)/);
+    return { t, moved: !!m && Math.hypot(+m[1], +m[2]) > 1, tilted: !!m && +m[3] !== 0, split: /drop-shadow/.test(document.getElementById('board').style.filter) };
+  });
+  ok('a Wild hard drop lurches and tilts the whole well with a colour split', wildKick.moved && wildKick.tilted && wildKick.split, JSON.stringify(wildKick));
+  ok('Wild blocks cast glowing drop shadows across every theme', await page.evaluate(() => {
+    const G = window.TetrisifyGame, out = [];
+    for (const v of ['psy', 'soviet', 'classic']){ G.setVisuals(v); out.push(document.documentElement.classList.contains('wild')); }
+    G.setVisuals('psy'); return out.every(Boolean);
+  }));
   section('Long game stays stable');
   for (let i = 0; i < 45 && !(await isOver()); i++) await playPiece(i % 9);
   ok('still no runtime errors after a long game', errors.length === 0, errors.join(' | '));
+  await page.evaluate(() => window.TetrisifyGame.setFx('full'));
+  await page.waitForTimeout(50);
+  ok('leaving Wild resets the well transform', await page.evaluate(() => !document.querySelector('.board-wrap').style.transform));
 
   section('Game over');
   // tower up in one column until it tops out

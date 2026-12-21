@@ -35,7 +35,7 @@ const ctxStub = new Proxy({}, {
 const mkEl = () => ({
   getContext: () => ctxStub,
   addEventListener: noop, removeEventListener: noop,
-  style: { setProperty: noop }, classList: { add: noop, remove: noop, contains: () => false },
+  style: { setProperty: noop }, classList: { add: noop, remove: noop, toggle: noop, contains: () => false },
   textContent: '', innerHTML: '', dataset: {},
   clientWidth: 110, clientHeight: 80, offsetWidth: 110,
   getBoundingClientRect: () => ({ left: 0, top: 0, width: 110, height: 80 })
@@ -45,6 +45,7 @@ global.document = {
   getElementById: id => (els[id] = els[id] || mkEl()),
   querySelectorAll: () => [],
   querySelector: () => mkEl(),
+  documentElement: mkEl(),
   addEventListener: noop,
   hidden: false
 };

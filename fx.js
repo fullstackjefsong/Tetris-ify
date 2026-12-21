@@ -10,6 +10,8 @@ const rgb = hex => { const n = parseInt(hex.slice(1), 16); return [n >> 16 & 255
 const css = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
 const ease = t => 1 - Math.pow(1 - t, 3);
 const HEAT = [[110, 231, 255], [253, 224, 71], [251, 146, 60], [236, 72, 153]];
+// fully saturated rainbow colour for hue h (0..360), for Wild mode
+const hue = h => { const f = n => { const k = (n + h / 30) % 12; return 255 * (.5 - .5 * Math.max(-1, Math.min(k - 3, 9 - k, 1))); }; return [f(0), f(8), f(4)]; };
 
 window.TetrisifyFX = function createFX(cv, colors){
   const ctx = cv.getContext('2d');
@@ -21,11 +23,20 @@ window.TetrisifyFX = function createFX(cv, colors){
   const streaks = [], flashes = [], sweeps = [], rings = [], texts = [];
   let bgFlash = null, bigSweep = null, confettiUntil = 0;
   const shake = { amp: 0, t: 0, dur: 1 };
+  let clock = 0;
   let danger = false, dangerMix = 0, heat = -1;
   let glow = [110, 231, 255], glowTo = [110, 231, 255];
   let ghost = null, ghostType = 'T';
 
-  const k = () => mode === 'full' ? 1 : mode === 'subtle' ? .35 : 0;
+  const wild = () => mode === 'wild';
+  const k = () => mode === 'wild' ? 1.8 : mode === 'full' ? 1 : mode === 'subtle' ? .35 : 0;
+  // shake only ever grows: a small kick never cuts a big one short
+  function kick(amp, dur){
+    if (!shakeOn) return;
+    const left = shake.amp * Math.max(0, 1 - shake.t / shake.dur);
+    if (amp >= left){ shake.amp = amp; shake.t = 0; shake.dur = dur; }
+  }
+  const rainbow = () => hue((clock / 8 + Math.random() * 120) % 360);
 
   function spawn(o){
     for (let n = 0; n < POOL; n++){
@@ -62,26 +73,37 @@ window.TetrisifyFX = function createFX(cv, colors){
       }
       for (const x in cols){
         const c = cols[x];
-        streaks.push({ x: +x * cell, y0: Math.max(0, (c.top - dist) * cell), y1: c.top * cell + cell * .5, color: rgb(c1), t: 0, dur: 190 });
+        streaks.push({ x: +x * cell, y0: Math.max(0, (c.top - dist) * cell), y1: c.top * cell + cell * .5,
+          color: wild() ? rainbow() : rgb(c1), t: 0, dur: wild() ? 340 : 190, w: wild() ? 1 : .64 });
         const n = Math.round((dist > 6 ? 5 : 3) * k());
         for (let i = 0; i < n; i++){
           const dir = Math.random() < .5 ? -1 : 1;
           spawn({ kind: 1, x: (+x + .5) * cell + dir * cell * .3, y: (c.bot + 1) * cell - 2,
             vx: dir * (40 + Math.random() * 110), vy: -20 - Math.random() * 70, g: 120, drag: 4,
-            size: cell * (.08 + Math.random() * .1), life: 380 + Math.random() * 260, color: [200, 210, 235], a: .5 });
+            size: cell * (.08 + Math.random() * .1), life: 380 + Math.random() * 260, color: wild() ? rainbow() : [200, 210, 235], a: wild() ? .8 : .5 });
         }
       }
-      if (shakeOn && mode === 'full' && dist >= 2){ shake.amp = Math.min(4, 1.4 + dist / 6); shake.t = 0; shake.dur = 170; }
+      if (wild()){
+        // the landing sends a shockwave through the well
+        let sx = 0, sy = 0; for (const [x, y] of cells){ sx += x; sy += y; }
+        rings.push({ x: (sx / cells.length + .5) * cell, y: (sy / cells.length + .5) * cell, t: 0, dur: 520, color: rainbow(), wave: true });
+        kick(Math.min(18, 5 + dist * .9), 340);
+      } else if (mode === 'full' && dist >= 2) kick(Math.min(4, 1.4 + dist / 6), 170);
     },
     lock(cells){
       if (!k()) return;
-      flashes.push({ cells: cells.slice(), t: 0, dur: 170 });
+      flashes.push({ cells: cells.slice(), t: 0, dur: wild() ? 260 : 170 });
+      if (wild()) kick(3, 130);
     },
     // the light runs from the middle of each clearing row to its ends
     clearStart(rows, dur, big){
       if (!k()) return;
       sweeps.push({ rows: rows.slice(), t: 0, dur, big });
-      if (big && mode === 'full'){
+      if (wild()){
+        kick(big ? 26 : 6 + rows.length * 3, big ? 700 : 380);
+        bigSweep = { t: 0, dur: big ? 620 : 420 };
+        bgFlash = { t: 0, dur: big ? 900 : 500, color: rainbow(), wild: true };
+      } else if (big && mode === 'full'){
         bigSweep = { t: 0, dur: 520 };
         bgFlash = { t: 0, dur: 600, color: glow.slice() };
       }
@@ -100,13 +122,14 @@ window.TetrisifyFX = function createFX(cv, colors){
             vy: -120 - Math.random() * (big ? 420 : 260), g: 1100, drag: .8,
             rot: Math.random() * 6, vr: (Math.random() - .5) * 14,
             size: cell * (big ? .22 + Math.random() * .22 : .16 + Math.random() * .16),
-            life: 520 + Math.random() * (big ? 520 : 300), color: rgb(Math.random() < .5 ? c1 : c2), a: 1 });
+            life: 520 + Math.random() * (big ? 520 : 300), color: wild() && Math.random() < .5 ? rainbow() : rgb(Math.random() < .5 ? c1 : c2), a: 1 });
         }
       }
     },
     tspin(cx, cy){
       if (!k()) return;
       rings.push({ x: cx * cell, y: cy * cell, t: 0, dur: 560, color: [192, 132, 252], spin: true });
+      if (wild()) kick(12, 420);
     },
     levelUp(hexes){
       if (hexes) glowTo = rgb(hexes[0]);
@@ -134,15 +157,16 @@ window.TetrisifyFX = function createFX(cv, colors){
     // returns the board shake offset in px
     frame(dt, beat){
       const m = k();
+      clock += dt;
       // palette, heat and danger blend smoothly
-      const target = danger ? [244, 63, 94] : heat >= 1 ? HEAT[Math.min(3, heat - 1)] : glowTo;
+      const target = danger ? [244, 63, 94] : heat >= 1 ? HEAT[Math.min(3, heat - 1)] : wild() ? hue((clock / 14) % 360) : glowTo;
       const a = 1 - Math.exp(-dt / 220);
       for (let i = 0; i < 3; i++) glow[i] += (target[i] - glow[i]) * a;
       dangerMix += ((danger ? 1 : 0) - dangerMix) * (1 - Math.exp(-dt / 300));
 
       if (!m){
         if (dirty){ ctx.clearRect(0, 0, W, H); dirty = false; }
-        return { x: 0, y: 0 };
+        return { x: 0, y: 0, r: 0 };
       }
       ctx.clearRect(0, 0, W, H);
       ctx.save();
@@ -155,15 +179,15 @@ window.TetrisifyFX = function createFX(cv, colors){
         if (f <= 0) bgFlash = null;
         else {
           const g = ctx.createRadialGradient(bw / 2, bh / 2, 0, bw / 2, bh / 2, Math.max(W, H) * .7);
-          g.addColorStop(0, css(bgFlash.color, .22 * f)); g.addColorStop(1, css(bgFlash.color, 0));
+          g.addColorStop(0, css(bgFlash.color, (bgFlash.wild ? .42 : .22) * f)); g.addColorStop(1, css(bgFlash.color, 0));
           ctx.fillStyle = g; ctx.fillRect(-ox, -oy, W, H);
         }
       }
 
       // edge glow around the well: remix color → combo heat → danger red, pulsing on the beat
       const pulse = beat != null ? Math.exp(-beat * 6) : 0;
-      const ga = (.10 + .10 * pulse * (mode === 'full' ? 1 : .5)) * (1 + dangerMix * 1.6);
-      const gw = cell * (.9 + .5 * pulse * m + dangerMix * .6);
+      const ga = (wild() ? .22 + .2 * pulse : .10 + .10 * pulse * (mode === 'full' ? 1 : .5)) * (1 + dangerMix * 1.6);
+      const gw = cell * ((wild() ? 1.6 : .9) + .5 * pulse * m + dangerMix * .6);
       edge(ctx, glow, ga, gw);
 
       // the ghost outline breathes with the beat
@@ -190,7 +214,7 @@ window.TetrisifyFX = function createFX(cv, colors){
         const g = ctx.createLinearGradient(0, s.y0, 0, s.y1);
         g.addColorStop(0, css(s.color, 0)); g.addColorStop(1, css(s.color, .38 * f));
         ctx.fillStyle = g;
-        ctx.fillRect(s.x + cell * .18, s.y0, cell * .64, s.y1 - s.y0);
+        ctx.fillRect(s.x + cell * (1 - s.w) / 2, s.y0, cell * s.w, s.y1 - s.y0);
       }
 
       // lock flash: bright cell edges
@@ -246,10 +270,11 @@ window.TetrisifyFX = function createFX(cv, colors){
         const r = rings[i]; r.t += dt;
         const p = r.t / r.dur;
         if (p >= 1){ rings.splice(i, 1); continue; }
-        const rad = (r.spin ? cell * (1 + 2.6 * ease(p)) : Math.hypot(bw, bh) * .55 * ease(p));
+        const rad = r.wave ? cell * (.6 + 5 * ease(p)) : (r.spin ? cell * (1 + 2.6 * ease(p)) : Math.hypot(bw, bh) * .55 * ease(p));
         ctx.save();
         ctx.strokeStyle = css(r.color, (r.spin ? .9 : .5) * (1 - p));
-        ctx.lineWidth = r.spin ? cell * .16 * (1 - p) + 1 : cell * .5 * (1 - p) + 1;
+        ctx.lineWidth = r.spin ? cell * .16 * (1 - p) + 1 : cell * (r.wave ? .3 : .5) * (1 - p) + 1;
+        if (r.wave){ ctx.shadowColor = css(r.color, .9); ctx.shadowBlur = cell * .6; ctx.strokeStyle = css(r.color, .85 * (1 - p)); }
         if (r.spin){
           ctx.translate(r.x, r.y); ctx.rotate(p * 5);
           for (let s = 0; s < 6; s++){
@@ -300,11 +325,12 @@ window.TetrisifyFX = function createFX(cv, colors){
       if (shake.amp > 0){
         shake.t += dt;
         const f = 1 - shake.t / shake.dur;
-        if (f <= 0){ shake.amp = 0; return { x: 0, y: 0 }; }
-        const y = shake.amp * f * f * Math.cos(shake.t / 18);
-        return { x: 0, y };
+        if (f <= 0){ shake.amp = 0; return { x: 0, y: 0, r: 0 }; }
+        const a = shake.amp * f * f, y = a * Math.cos(shake.t / 18);
+        if (!wild()) return { x: 0, y, r: 0 };
+        return { x: a * .8 * Math.sin(shake.t / 13), y, r: a * .09 * Math.sin(shake.t / 23) };
       }
-      return { x: 0, y: 0 };
+      return { x: 0, y: 0, r: 0 };
 
       function edge(c, col, al, w){
         if (al <= 0) return;

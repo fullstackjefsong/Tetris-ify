@@ -195,6 +195,35 @@
   html.soviet .board-wrap::before{content:'★ СССР';left:12px;top:12px;color:#fff1cf;background:#c8102e;border-bottom:2px solid #f2c14e}
   html.soviet .board-wrap::after{content:'ЭЛЕКТРОНИКА-60';right:12px;bottom:12px;color:#1a1208;background:#d8cba8;border-bottom:2px solid #8c7f63}
 
+  /* Wild effects (any theme): a slowly turning rainbow light layer, hue-cycling glows, colour-split
+     toasts, and a screen-wide pop on clears. --wh is the shared hue that sweeps round the wheel. */
+  @property --wh{syntax:'<angle>';inherits:true;initial-value:0deg}
+  html.wild{animation:wildhue 9s linear infinite}
+  @keyframes wildhue{to{--wh:360deg}}
+  #wild{position:fixed;inset:-30%;z-index:-1;pointer-events:none;display:none;opacity:.2;mix-blend-mode:screen;filter:blur(50px);
+    background:conic-gradient(from var(--wh), #ff0080, #ff8c00, #ffe600, #00ff85, #00d5ff, #7a5cff, #ff00d4, #ff0080);
+    animation:wildspin 16s linear infinite}
+  html.wild #wild{display:block}
+  @keyframes wildspin{to{transform:rotate(360deg) scale(1.1)}}
+  html.wild #psy,html.wild #ussr{filter:saturate(1.6) hue-rotate(var(--wh))}
+  html.wild .board-wrap{border-color:hsl(var(--wh) 100% 65% / .75);will-change:transform;
+    box-shadow:0 0 46px -4px hsl(var(--wh) 100% 60% / .55), 0 0 140px -20px hsl(calc(var(--wh) + 140deg) 100% 60% / .55), 0 30px 80px -30px rgba(0,0,0,.95)}
+  html.wild .card{box-shadow:0 0 26px -6px hsl(calc(var(--wh) + 60deg) 100% 60% / .65), 0 12px 30px -14px rgba(0,0,0,.9)}
+  html.wild:not(.soviet) .card{border-color:hsl(calc(var(--wh) + 60deg) 100% 65% / .55)}
+  html.wild #board.trip{animation:trip .95s cubic-bezier(.4,0,.3,1)}
+  html.wild #toast{text-shadow:4px 0 0 rgba(255,0,110,.75), -4px 0 0 rgba(0,240,255,.75), 0 0 30px hsl(var(--wh) 100% 60%)}
+  html.wild .level-card{box-shadow:0 0 50px hsl(var(--wh) 100% 60% / .7), 0 18px 50px -12px rgba(0,0,0,.9)}
+  .game.wild-pop{animation:wpop .4s ease-out}
+  .game.wild-pop-big{animation:wpopbig 1s cubic-bezier(.2,1,.3,1)}
+  @keyframes wpop{0%{filter:saturate(2.2) brightness(1.3)}100%{filter:none}}
+  @keyframes wpopbig{
+    0%{filter:invert(.85) hue-rotate(180deg) saturate(3)}
+    12%{filter:hue-rotate(120deg) saturate(2.6) brightness(1.35)}
+    45%{filter:hue-rotate(300deg) saturate(1.8)}
+    100%{filter:none}
+  }
+  @media (prefers-reduced-motion:reduce){ html.wild,#wild,.game.wild-pop,.game.wild-pop-big{animation:none} }
+
   .overlay{
     position:absolute;inset:8px;border-radius:9px;z-index:4;
     background:rgba(6,8,16,.87);
@@ -379,6 +408,7 @@
 </style>
 </head>
 <body>
+<div id="wild" aria-hidden="true"></div>
 
 <div class="game" id="game">
 
@@ -541,7 +571,7 @@
           <button type="button" data-vis="psy" data-i18n="set.psy">Psychedelic</button><button type="button" data-vis="soviet" data-i18n="set.soviet">Soviet retro</button><button type="button" data-vis="classic" data-i18n="set.classic">Classic</button>
         </span></span>
         <span><span data-i18n="set.fx">Visual effects</span><span class="t-seg">
-          <button type="button" data-fx="full" data-i18n="set.full">Full</button><button type="button" data-fx="subtle" data-i18n="set.subtle">Subtle</button><button type="button" data-fx="off" data-i18n="set.off">Off</button>
+          <button type="button" data-fx="wild" data-i18n="set.wild">Wild</button><button type="button" data-fx="full" data-i18n="set.full">Full</button><button type="button" data-fx="subtle" data-i18n="set.subtle">Subtle</button><button type="button" data-fx="off" data-i18n="set.off">Off</button>
         </span></span>
         <span><span data-i18n="set.shake">Screen shake</span><button type="button" class="t-toggle" id="tShake" aria-pressed="true">On</button></span>
       </div>
@@ -786,11 +816,14 @@ function terminal(ts, xL, xR, w){
 // stub when fx.js is missing (headless tests): every call is a no-op that reports "no shake"
 const NOFX = new Proxy({}, { get: () => () => ({ x: 0, y: 0 }) });
 const fx = window.TetrisifyFX && fxCv && fxCv.getContext ? window.TetrisifyFX(fxCv, COLORS) : NOFX;
-const FX_MODES = ['full', 'subtle', 'off'];
+const FX_MODES = ['wild', 'full', 'subtle', 'off'];
 let fxMode = localStorage.getItem('tetrisify-fx');
 if (!FX_MODES.includes(fxMode)) fxMode = reduceMotion ? 'subtle' : 'full';
 let shakeOn = localStorage.getItem('tetrisify-shake') !== '0';
 fx.setMode(fxMode); fx.setShake(shakeOn && !reduceMotion);
+const wildOn = () => fxMode === 'wild';
+const boardWrap = document.querySelector('.board-wrap');
+document.documentElement.classList.toggle('wild', wildOn());
 
 // psychedelic backdrop (psy.js); absent in headless logic tests
 const psy = window.TetrisifyPsy || null, ussr = window.TetrisifyUSSR || null;
@@ -829,7 +862,17 @@ function fxFrame(dt){
     if (id !== paletteId){ paletteId = id; const s = A.styles.find(x => x.id === id); if (s) fx.setPalette(s.colors); }
   }
   const off = fx.frame(dt, b ? b.phase : null);
-  if (off.y !== shakeY){ shakeY = off.y; boardCv.style.transform = shakeY ? `translateY(${shakeY.toFixed(2)}px)` : ''; }
+  if (wildOn()){
+    // Wild: the whole well lurches, tilts and breathes with the beat; shakes split the colours
+    const pulse = b && !reduceMotion ? Math.exp(-b.phase * 5) : 0, mag = Math.hypot(off.x, off.y);
+    boardWrap.style.transform = `translate(${off.x.toFixed(2)}px,${off.y.toFixed(2)}px) rotate(${off.r.toFixed(3)}deg) scale(${(1 + .012 * pulse).toFixed(4)})`;
+    const ab = Math.min(9, mag * .5 + pulse * 1.5);
+    boardCv.style.filter = ab > .3 ? `drop-shadow(${ab.toFixed(1)}px 0 0 rgba(255,0,110,.55)) drop-shadow(${(-ab).toFixed(1)}px 0 0 rgba(0,240,255,.55))` : '';
+    if (shakeY){ shakeY = 0; boardCv.style.transform = ''; }
+  } else {
+    if (boardWrap.style.transform){ boardWrap.style.transform = ''; boardCv.style.filter = ''; }
+    if (off.y !== shakeY){ shakeY = off.y; boardCv.style.transform = shakeY ? `translateY(${shakeY.toFixed(2)}px)` : ''; }
+  }
 }
 const pieceCells = p => {
   const out = [];
@@ -1083,7 +1126,11 @@ function applyClear(){
   fx.text('+' + pts.toLocaleString(), COLS * CELL / 2, midY, difficult);
   if (fxMode !== 'off'){
     backdrops(b => b.pulse(n === 4 ? 1 : (spin ? .55 : .15 * n)));
-    if (n === 4 && psyOn() && !reduceMotion){ boardCv.classList.remove('trip'); void boardCv.offsetWidth; boardCv.classList.add('trip'); }
+    if (n === 4 && (psyOn() || wildOn()) && !reduceMotion){ boardCv.classList.remove('trip'); void boardCv.offsetWidth; boardCv.classList.add('trip'); }
+    if (wildOn() && !reduceMotion){
+      const g = $('game'), cls = n === 4 || spin ? 'wild-pop-big' : 'wild-pop';
+      g.classList.remove('wild-pop', 'wild-pop-big'); void g.offsetWidth; g.classList.add(cls);
+    }
   }
   if (perfect){
     fx.perfect(); sfx('perfect');
@@ -1122,7 +1169,7 @@ function tick(ts){
   const dt = Math.min(ts - last, 100); last = ts;
   if (!document.hidden && !titleUp){ drawStage(ts); fxFrame(dt); }
   // psychedelic sheen drifts across the stack, so repaint the well at ~30 fps while playing
-  if (psyOn() && !titleUp && state === 'playing' && !document.hidden && ts - psyDrawT > 33){ psyDrawT = ts; draw(); }
+  if ((psyOn() || wildOn()) && !titleUp && state === 'playing' && !document.hidden && ts - psyDrawT > 33){ psyDrawT = ts; draw(); }
   rollScore(dt);
   if (settle){ settle.t += dt; if (settle.t >= settle.dur) settle = null; draw(); }
   if (state !== 'playing') return;
@@ -1198,7 +1245,17 @@ function enamel(ctx, px, py, size, c1, c2, alpha, ghost){
 
 function block(ctx, px, py, size, type, alpha = 1, ghost = false){
   const [c1, c2] = COLORS[type];
+  if (wildOn() && !ghost && alpha > .3){
+    // Wild: every block glows in its own colour and casts a deep drop shadow
+    ctx.save();
+    ctx.shadowColor = c1; ctx.shadowBlur = size * .7; ctx.shadowOffsetY = size * .2;
+    if (sovOn()) enamel(ctx, px, py, size, c1, c2, alpha, false); else blockBody(ctx, px, py, size, c1, c2, alpha, false);
+    ctx.restore(); return;
+  }
   if (sovOn()) return enamel(ctx, px, py, size, c1, c2, alpha, ghost);
+  blockBody(ctx, px, py, size, c1, c2, alpha, ghost);
+}
+function blockBody(ctx, px, py, size, c1, c2, alpha, ghost){
   const pad = Math.max(1, size * 0.055), r = Math.max(2, size * 0.18);
   const x = px + pad, y = py + pad, s = size - pad * 2;
   ctx.save();
@@ -1268,10 +1325,10 @@ function draw(){
   } else fx.setGhost(null);
 
   // iridescent oil-film sheen: overlay leaves the dark well dark and shifts the hue of the blocks
-  if (psyOn()){
-    const ph = performance.now() / 5000, g = bctx.createLinearGradient(0, 0, W, H);
+  if (psyOn() || wildOn()){
+    const ph = performance.now() / (wildOn() ? 2600 : 5000), g = bctx.createLinearGradient(0, 0, W, H);
     for (let i = 0; i <= 6; i++) g.addColorStop(i / 6, `hsl(${((ph * 360 + i * 60) % 360).toFixed(0)},100%,60%)`);
-    bctx.save(); bctx.globalCompositeOperation = 'overlay'; bctx.globalAlpha = .24;
+    bctx.save(); bctx.globalCompositeOperation = 'overlay'; bctx.globalAlpha = wildOn() ? .34 : .24;
     bctx.fillStyle = g; bctx.fillRect(0, 0, W, H); bctx.restore();
   }
   // CRT scanlines and a soft phosphor vignette
@@ -1301,6 +1358,17 @@ function draw(){
 }
 
 function drawPiece(p, atY, ghost){
+  // Wild: the falling piece throws a long, dark shadow down the well
+  if (wildOn() && !ghost){
+    bctx.save();
+    // the shape itself is drawn far off-canvas so only its shadow lands in the well
+    const OFF = 10000;
+    bctx.shadowColor = 'rgba(0,0,0,.9)'; bctx.shadowBlur = CELL * 1.1; bctx.shadowOffsetY = CELL * .9; bctx.shadowOffsetX = CELL * .25 + OFF;
+    bctx.fillStyle = '#000';
+    for (let y = 0; y < p.m.length; y++) for (let x = 0; x < p.m.length; x++)
+      if (p.m[y][x] && atY + y >= HIDDEN) bctx.fillRect((p.x + x) * CELL + 2 - OFF, (atY + y - HIDDEN) * CELL + 2, CELL - 4, CELL - 4);
+    bctx.restore();
+  }
   for (let y = 0; y < p.m.length; y++) for (let x = 0; x < p.m.length; x++){
     if (!p.m[y][x]) continue;
     const gy = atY + y;
@@ -1565,6 +1633,9 @@ window.TetrisifyGame = {
   setFx(m){
     if (!FX_MODES.includes(m)) return;
     fxMode = m; localStorage.setItem('tetrisify-fx', m); fx.setMode(m);
+    document.documentElement.classList.toggle('wild', m === 'wild');
+    if (m !== 'wild'){ boardWrap.style.transform = ''; boardCv.style.filter = ''; }
+    draw();
   },
   setShake(on){
     shakeOn = !!on; localStorage.setItem('tetrisify-shake', on ? '1' : '0'); fx.setShake(shakeOn && !reduceMotion);
