@@ -1,7 +1,8 @@
-/* Tetris-ify Soviet retro backdrop: Red Square at night. The Historical Museum, the Kremlin wall
+/* Tetris-ify Soviet retro backdrop: Red Square as a 1930s-50s propaganda poster at dusk. The Historical Museum, the Kremlin wall
    with its swallowtail merlons, Lenin's Mausoleum, the Senate dome flying the red flag, Spasskaya
    Tower with its ruby star and a working clock, and St. Basil's onion domes, under constructivist
-   rays from the star. Big clears fire a fireworks salute (салют). Canvas 2D: the buildings are
+   sunburst wedges and sweeping searchlights from the star, a gold rim light on the silhouettes, a
+   perspective cobblestone square, and a halftone + paper-grain print finish. Big clears fire a fireworks salute (салют). Canvas 2D: the buildings are
    drawn once per resize; the sky, star, clock, flag and fireworks at ~30 fps. */
 (() => {
 'use strict';
@@ -12,6 +13,7 @@ cv.id = 'ussr'; cv.setAttribute('aria-hidden', 'true');
 document.body.prepend(cv);
 const ctx = cv.getContext('2d');
 const city = document.createElement('canvas'), cc = city.getContext('2d');
+const paper = document.createElement('canvas'), pc = paper.getContext('2d');
 
 const RED = '#c8102e', GOLD = '#f2c14e';
 let on = false, W = 0, H = 0, dpr = 1, u = 1, raf = 0, lastDraw = 0, last = 0;
@@ -55,12 +57,11 @@ function onion(c, x, base, r, a, b){
 }
 
 function buildCity(){
-  const c = cc, G = H;
+  const c = cc, G = Math.round(H * .9);
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
   c.clearRect(0, 0, W, H);
   u = Math.min(H / 100, W / 105);
-  const brick = (top, bottom = G) => lit(c, top, bottom, '#3c120e', '#7a281c');
-  const dark = '#1a0909';
+  const brick = (top, bottom = G) => lit(c, top, bottom, '#3a0e0b', '#5c1912');
 
   // Kremlin wall, swallowtail merlons
   const wallTop = G - 10 * u, wx0 = W * .2, wx1 = W * .8;
@@ -145,23 +146,61 @@ function buildCity(){
     onion(c, dx2, G - top * u, r * u, a, b);
   }
 
-  // cobbles
-  c.fillStyle = dark; c.fillRect(0, G - 1.2 * u, W, 1.2 * u);
-  c.fillStyle = 'rgba(255,190,120,.06)';
-  for (let x = 0; x < W; x += 1.6 * u) c.fillRect(x, G - 1.1 * u, .9 * u, .35 * u);
+  // gold rim light: a tinted copy of the skyline peeks out up-left behind the silhouettes
+  const rim = document.createElement('canvas'); rim.width = city.width; rim.height = city.height;
+  const rc = rim.getContext('2d');
+  rc.drawImage(city, 0, 0); rc.globalCompositeOperation = 'source-in';
+  rc.fillStyle = 'rgba(255,200,120,.9)'; rc.fillRect(0, 0, rim.width, rim.height);
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'destination-over';
+  c.drawImage(rim, -.35 * u * dpr, -.35 * u * dpr); c.restore();
+
+  // the square: cobbles in perspective, converging on the Spasskaya star
+  c.fillStyle = lit(c, G, H, '#3a120c', '#120504'); c.fillRect(0, G, W, H - G);
+  c.fillStyle = 'rgba(255,200,120,.35)'; c.fillRect(0, G, W, Math.max(1, .25 * u));
+  c.strokeStyle = 'rgba(242,193,78,.1)'; c.lineWidth = 1;
+  c.beginPath();
+  for (let k = -30; k <= 30; k++){ c.moveTo(px + k * .6 * u, G); c.lineTo(px + k * 9 * u, H); }
+  for (let i = 1; i <= 9; i++){ const yy = G + (H - G) * Math.pow(i / 9, 1.8); c.moveTo(0, yy); c.lineTo(W, yy); }
+  c.stroke();
 }
 
+// print finish: halftone dots heavier at the top, paper grain, and a vignette (drawn once per resize)
+function buildPaper(){
+  paper.width = Math.max(2, Math.round(W)); paper.height = Math.max(2, Math.round(H));
+  const c = pc;
+  c.clearRect(0, 0, W, H);
+  const step = 7;
+  c.fillStyle = 'rgba(30,4,4,.22)';
+  for (let y = 0; y < H * .62; y += step){
+    const r = 1.9 * (1 - y / (H * .62));
+    if (r < .25) break;
+    c.beginPath();
+    for (let x = (y / step) % 2 ? step / 2 : 0; x < W; x += step){ c.moveTo(x + r, y); c.arc(x, y, r, 0, 6.283); }
+    c.fill();
+  }
+  const t = document.createElement('canvas'); t.width = t.height = 128;
+  const tc = t.getContext('2d'), img = tc.createImageData(128, 128);
+  for (let i = 0; i < img.data.length; i += 4){
+    img.data[i] = 255; img.data[i + 1] = 236; img.data[i + 2] = 200; img.data[i + 3] = Math.random() * 23;
+  }
+  tc.putImageData(img, 0, 0);
+  c.fillStyle = c.createPattern(t, 'repeat'); c.fillRect(0, 0, W, H);
+  const v = c.createRadialGradient(W / 2, H * .55, Math.min(W, H) * .35, W / 2, H * .55, Math.hypot(W, H) * .6);
+  v.addColorStop(0, 'rgba(10,2,2,0)'); v.addColorStop(1, 'rgba(10,2,2,.6)');
+  c.fillStyle = v; c.fillRect(0, 0, W, H);
+}
 function size(){
   dpr = Math.min(1.5, window.devicePixelRatio || 1);
   W = innerWidth; H = innerHeight;
   for (const c of [cv, city]){ c.width = Math.max(2, Math.round(W * dpr)); c.height = Math.max(2, Math.round(H * dpr)); }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   skyG = ctx.createLinearGradient(0, 0, 0, H);
-  skyG.addColorStop(0, '#060203'); skyG.addColorStop(.5, '#170607'); skyG.addColorStop(.86, '#3e0f0d'); skyG.addColorStop(1, '#5a1a12');
+  skyG.addColorStop(0, '#1a0405'); skyG.addColorStop(.38, '#5a0f10'); skyG.addColorStop(.66, '#a8321c');
+  skyG.addColorStop(.8, '#d9823a'); skyG.addColorStop(.9, '#f0cf96'); skyG.addColorStop(1, '#f0cf96');
   sky.length = 0;
-  const n = Math.round(W * H / 9000);
-  for (let i = 0; i < n; i++) sky.push({ x: Math.random() * W, y: Math.random() * H * .6, r: Math.random() * 1.1 + .3, p: Math.random() * 6.28 });
-  buildCity();
+  const n = Math.round(W * H / 90000);
+  for (let i = 0; i < n; i++) sky.push({ x: Math.random() * W, y: Math.random() * H * .3, r: Math.random() * 1.1 + .3, p: Math.random() * 6.28 });
+  buildCity(); buildPaper();
 }
 
 function salute(x, y){
@@ -195,22 +234,31 @@ function frame(now){
   ctx.fillStyle = skyG; ctx.fillRect(0, 0, W, H);
   if (danger){ ctx.fillStyle = `rgba(200,16,46,${.12 + .06 * Math.sin(t * 4)})`; ctx.fillRect(0, 0, W, H); }
 
-  // constructivist rays from the ruby star
-  ctx.save(); ctx.translate(star.x, star.y); ctx.rotate(reduce ? 0 : t * .015);
+  // constructivist sunburst from the ruby star, with sweeping searchlights
+  ctx.save(); ctx.translate(star.x, star.y); ctx.rotate(reduce ? 0 : t * .01);
   const L = Math.hypot(W, H);
-  for (let i = 0; i < 18; i++){
-    const a = i * Math.PI / 9;
-    ctx.fillStyle = i % 2 ? `rgba(242,193,78,${.025 + .03 * beat})` : `rgba(200,16,46,${.05 + .05 * beat})`;
-    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * L, Math.sin(a) * L); ctx.lineTo(Math.cos(a + .17) * L, Math.sin(a + .17) * L); ctx.fill();
+  ctx.fillStyle = `rgba(255,232,190,${.07 + .05 * beat})`;
+  ctx.beginPath();
+  for (let i = 0; i < 24; i += 2){
+    const a = i * Math.PI / 12;
+    ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * L, Math.sin(a) * L); ctx.lineTo(Math.cos(a + Math.PI / 12) * L, Math.sin(a + Math.PI / 12) * L);
   }
+  ctx.fill();
   ctx.restore();
-
-  for (const s of sky){
-    ctx.globalAlpha = reduce ? .5 : .3 + .4 * (.5 + .5 * Math.sin(t * 1.3 + s.p));
-    ctx.fillStyle = '#fff1d8'; ctx.fillRect(s.x, s.y, s.r, s.r);
+  const G = H * .9;
+  for (const [fx, ph, sp] of [[.16, 0, .21], [.5, 2.1, .17], [.84, 4.2, .19]]){
+    const a = -Math.PI / 2 + (reduce ? (fx - .5) * .6 : Math.sin(t * sp + ph) * .55), x0 = W * fx, wd = .05;
+    const g = ctx.createLinearGradient(x0, G, x0 + Math.cos(a) * H * .9, G + Math.sin(a) * H * .9);
+    g.addColorStop(0, 'rgba(255,240,210,.16)'); g.addColorStop(1, 'rgba(255,240,210,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.moveTo(x0, G);
+    ctx.lineTo(x0 + Math.cos(a - wd) * L, G + Math.sin(a - wd) * L); ctx.lineTo(x0 + Math.cos(a + wd) * L, G + Math.sin(a + wd) * L);
+    ctx.fill();
   }
-  ctx.globalAlpha = 1;
 
+  ctx.fillStyle = '#ffe9c4';
+  for (const s of sky){ ctx.globalAlpha = .35; ctx.fillRect(s.x, s.y, s.r, s.r); }
+  ctx.globalAlpha = 1;
   // fireworks salute
   if (sparks.length){
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
@@ -259,6 +307,8 @@ function frame(now){
   sg.addColorStop(0, '#ff7a6a'); sg.addColorStop(1, '#a3000f');
   ctx.fillStyle = sg; starPath(ctx, star.x, star.y, star.r); ctx.fill();
   ctx.strokeStyle = GOLD; ctx.lineWidth = Math.max(1, u * .25); ctx.stroke();
+
+  ctx.drawImage(paper, 0, 0, W, H);
 }
 
 const api = {

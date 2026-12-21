@@ -167,6 +167,33 @@
   html.soviet #toast.big{background:linear-gradient(92deg,#fff4d6,#f2c14e 45%,#e0312b);-webkit-background-clip:text;background-clip:text;
     filter:drop-shadow(0 0 16px rgba(224,49,43,.8)) drop-shadow(0 2px 6px rgba(0,0,0,.8))}
   html.soviet .level-card{border-radius:4px;border-top:3px solid #c8102e;background:linear-gradient(135deg,rgba(26,8,6,.9),rgba(26,8,6,.7))}
+  /* bolder Soviet computer: beige casing, CRT panels, red title strips, keycap buttons */
+  html.soviet .card{border:4px solid;border-color:#e2d6b8 #8c7f63 #8c7f63 #e2d6b8;border-radius:3px;
+    background:repeating-linear-gradient(180deg, rgba(125,255,154,.035) 0 1px, transparent 1px 3px), radial-gradient(ellipse at 50% 40%, #0f2214, #050b06 90%);
+    box-shadow:0 0 0 2px #1a0505, 0 12px 30px -12px rgba(0,0,0,.9)}
+  html.soviet .card h2{color:#fff1cf;background:#c8102e;border-bottom:2px solid #f2c14e;font-weight:900;letter-spacing:.24em;
+    margin:-10px -10px 8px;padding:4px 10px;font-stretch:condensed}
+  html.soviet .music-heading{background:#c8102e;border-bottom:2px solid #f2c14e;margin:-10px -10px 0;padding:4px 10px}
+  html.soviet .music-heading h2{margin:0;padding:0;border:0;background:none}
+  html.soviet .music-status{color:#fff1cf}
+  html.soviet .eq i{background:#f2c14e}
+  html.soviet .card h2::before{content:'★ ';color:#f2c14e}
+  html.soviet .stat span{color:#8fd8a0}
+  html.soviet kbd{background:#d8cba8;color:#1a1208;border:0;border-bottom:3px solid #8c7f63;border-radius:2px}
+  html.soviet .keys{color:#8fd8a0}
+  html.soviet .icon-btn{background:#d8cba8;color:#1a1208;border:0;border-bottom:3px solid #8c7f63}
+  html.soviet .music-select,html.soviet .music-level-select{color:#7dff9a;border-color:#3d6b48;font-family:"Cascadia Mono",Consolas,ui-monospace,monospace}
+  html.soviet .btn{color:#fff1cf;background:#c8102e;border-bottom:4px solid #7a0a1a;font-weight:900;letter-spacing:.12em;text-transform:uppercase}
+  html.soviet .btn.ghost{color:#1a1208;background:#e2d6b8;border:0;border-bottom:4px solid #8c7f63;box-shadow:none}
+  html.soviet .btn.ghost:hover,html.soviet .btn.ghost:focus-visible{background:#f4ead0}
+  html.soviet .overlay{background:repeating-linear-gradient(180deg, rgba(125,255,154,.03) 0 1px, transparent 1px 3px), rgba(10,4,3,.9)}
+  html.soviet .overlay h1{color:#f2c14e;background:none;-webkit-background-clip:border-box;background-clip:border-box;
+    text-shadow:3px 3px 0 #c8102e, 0 0 20px rgba(242,193,78,.35);font-weight:900;letter-spacing:.06em;text-transform:uppercase}
+  html.soviet .overlay p,html.soviet .score-line{color:#e8d9b4}
+  html.soviet .board-wrap::before,html.soviet .board-wrap::after{position:absolute;z-index:3;pointer-events:none;
+    font:900 11px/1 Bahnschrift,"Arial Narrow",sans-serif;letter-spacing:.24em;padding:4px 8px;border-radius:2px}
+  html.soviet .board-wrap::before{content:'★ СССР';left:12px;top:12px;color:#fff1cf;background:#c8102e;border-bottom:2px solid #f2c14e}
+  html.soviet .board-wrap::after{content:'ЭЛЕКТРОНИКА-60';right:12px;bottom:12px;color:#1a1208;background:#d8cba8;border-bottom:2px solid #8c7f63}
 
   .overlay{
     position:absolute;inset:8px;border-radius:9px;z-index:4;
@@ -483,10 +510,25 @@
     <div class="t-sub" id="tSub" aria-label="Stack the blocks. Remix the classic." data-i18n-aria="t.sub"></div>
     <div class="t-panel">
       <button id="tPlay" class="t-play" type="button"><span data-i18n="t.play">PLAY</span><kbd>Enter</kbd></button>
-      <div class="t-label" data-i18n="song">Song</div>
-      <div class="t-songs" id="tSongs" aria-label="Choose the song" data-i18n-aria="song.choose"></div>
-      <div class="t-label" data-i18n="remixStyle">Remix style</div>
-      <div class="t-cards" id="tCards" aria-label="Choose a remix" data-i18n-aria="t.chooseRemix"></div>
+      <div class="t-juke" id="tJuke">
+        <div class="t-reel" id="tSongReel" tabindex="0" role="listbox" aria-label="Choose the song" data-i18n-aria="song.choose">
+          <div class="t-reel-head" data-i18n="song">Song</div>
+          <div class="t-reel-win"><i class="t-spool" aria-hidden="true"></i><div class="t-drum"></div><i class="t-spool r" aria-hidden="true"></i><div class="t-reel-sel" aria-hidden="true"></div></div>
+        </div>
+        <div class="t-deck">
+          <div class="t-reel-head" data-i18n="juke.title">Jukebox</div>
+          <div class="t-turntable">
+            <div class="t-vinyl" id="tVinyl"><div class="t-vlabel"><em aria-hidden="true">МЕЛОДИЯ</em><b id="tVSong"></b><span id="tVStyle"></span></div></div>
+            <div class="t-arm" aria-hidden="true"></div>
+          </div>
+          <button id="tJukeBtn" class="t-juke-btn" type="button" aria-pressed="false" aria-label="Preview this song and style" data-i18n-aria="juke.aria"><i>▶</i><span>Preview</span></button>
+          <div class="t-now" id="tNow" aria-live="polite"></div>
+        </div>
+        <div class="t-reel" id="tStyleReel" tabindex="0" role="listbox" aria-label="Choose a remix" data-i18n-aria="t.chooseRemix">
+          <div class="t-reel-head" data-i18n="remixStyle">Remix style</div>
+          <div class="t-reel-win"><i class="t-spool" aria-hidden="true"></i><div class="t-drum"></div><i class="t-spool r" aria-hidden="true"></i><div class="t-reel-sel" aria-hidden="true"></div></div>
+        </div>
+      </div>
       <div class="t-row">
         <div class="t-stats"><span><span data-i18n="t.best">Best</span><b id="tBest">0</b></span><span id="tLast"></span></div>
         <button id="tSettingsBtn" class="t-link" type="button" aria-expanded="false" data-i18n="t.settings">Settings</button>
@@ -506,7 +548,7 @@
     </div>
   </div>
   <footer class="t-foot">
-    <span><kbd>Enter</kbd><span data-i18n="f.play">Play</span></span><span><kbd>← →</kbd><span data-i18n="f.remix">Remix</span></span><span><kbd>M</kbd><span data-i18n="f.music">Music</span></span>
+    <span><kbd>Enter</kbd><span data-i18n="f.play">Play</span></span><span><kbd>↑ ↓</kbd><span data-i18n="f.spin">Spin</span></span><span><kbd>← →</kbd><span data-i18n="f.reel">Reel</span></span><span><kbd>J</kbd><span data-i18n="f.juke">Jukebox</span></span><span><kbd>M</kbd><span data-i18n="f.music">Music</span></span>
     <span><kbd>F11</kbd><span data-i18n="f.full">Fullscreen</span></span><span class="t-copy">© SONG Labs</span>
   </footer>
 </div>

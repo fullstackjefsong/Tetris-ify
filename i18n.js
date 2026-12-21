@@ -46,7 +46,10 @@ const EN = {
   'set.lang': 'Language', 'set.visuals': 'Visuals', 'set.psy': 'Psychedelic', 'set.soviet': 'Soviet retro', 'set.classic': 'Classic',
   'set.fx': 'Visual effects', 'set.full': 'Full', 'set.subtle': 'Subtle', 'set.off': 'Off',
   'set.shake': 'Screen shake', 'on': 'On', 'off': 'Off',
-  'f.play': 'Play', 'f.remix': 'Remix', 'f.music': 'Music', 'f.full': 'Fullscreen'
+  'f.play': 'Play', 'f.remix': 'Remix', 'f.music': 'Music', 'f.full': 'Fullscreen',
+  'f.spin': 'Spin', 'f.reel': 'Reel', 'f.juke': 'Jukebox',
+  'juke.title': 'Jukebox', 'juke.play': 'Preview', 'juke.stop': 'Stop', 'juke.aria': 'Preview this song and style',
+  'juke.hint': 'Spin the reels, then preview the pair'
 };
 
 const ZH = {
@@ -92,7 +95,10 @@ const ZH = {
   'set.lang': '语言', 'set.visuals': '视觉', 'set.psy': '迷幻', 'set.soviet': '苏联复古', 'set.classic': '经典',
   'set.fx': '视觉特效', 'set.full': '完整', 'set.subtle': '柔和', 'set.off': '关闭',
   'set.shake': '屏幕震动', 'on': '开', 'off': '关',
-  'f.play': '开始', 'f.remix': '混音', 'f.music': '音乐', 'f.full': '全屏'
+  'f.play': '开始', 'f.remix': '混音', 'f.music': '音乐', 'f.full': '全屏',
+  'f.spin': '转动', 'f.reel': '转盘', 'f.juke': '点唱机',
+  'juke.title': '点唱机', 'juke.play': '试听', 'juke.stop': '停止', 'juke.aria': '试听这首歌和混音风格',
+  'juke.hint': '转动转盘，再试听这一组搭配'
 };
 
 // remix names, genres and tags; English comes from the style itself

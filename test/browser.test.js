@@ -55,37 +55,51 @@ const inkOf = (page, sel) => page.evaluate(sel => {
   const logoBox = await page.locator('#tLogo').boundingBox();
   ok('the logo docks to the top-left corner', logoBox.x < 80 && logoBox.y < 80 && logoBox.width < 120,
     JSON.stringify(logoBox));
-  ok('ten soundtrack cards are listed (auto + 9 remixes)', await page.locator('.t-card').count() === 10);
-  for (const id of ['cpop', 'kpop', 'xmas'])
-    ok(`the ${id} remix has a card`, await page.locator(`.t-card[data-id="${id}"]`).count() === 1);
-  await page.waitForTimeout(1300);
-  ok('the typewriter subtitle finishes', (await page.textContent('#tSub')) === 'Stack the blocks. Remix the classic.');
-  await page.hover('.t-card[data-id="chip"]');
-  await page.waitForTimeout(500);
-  ok('hovering a remix card auditions it', await page.evaluate(() => window.TetrisifyAudio.state().style) === 'chip');
-  await page.mouse.move(5, 5);
-  await page.waitForTimeout(500);
-  ok('leaving the card returns to the title theme', await page.evaluate(() => window.TetrisifyAudio.state().style) === 'tundra');
-  ok('the song row starts with Shuffle, selected by default, then all 5 songs', await page.evaluate(() => {
-    const ids = [...document.querySelectorAll('.t-song')].map(b => b.dataset.id);
-    return ids.length === 7 && ids[0] === 'shuffle' && document.querySelector('.t-song.sel').dataset.id === 'shuffle' &&
+  ok('the song reel holds Shuffle + 6 songs, with Shuffle in focus by default', await page.evaluate(() => {
+    const ids = [...document.querySelectorAll('#tSongReel .t-item')].map(b => b.dataset.id);
+    return ids.length === 7 && ids[0] === 'shuffle' && document.querySelector('#tSongReel .t-item.on').dataset.id === 'shuffle' &&
       window.TetrisifyAudio.state().songSel === 'shuffle' && document.getElementById('songSelect').options[0].value === 'shuffle';
   }));
-  await page.hover('.t-song[data-id="volga"]');
-  await page.waitForTimeout(500);
-  ok('hovering a song chip auditions that song in the title remix', await page.evaluate(() => {
-    const s = window.TetrisifyAudio.state(); return s.song === 'volga' && s.style === 'tundra'; }));
-  await page.click('.t-song[data-id="kalinka"]');
-  await page.mouse.move(5, 5);
-  await page.waitForTimeout(500);
-  ok('picking a song selects it, saves it and keeps playing it', await page.evaluate(() => {
-    const s = window.TetrisifyAudio.state();
-    return s.songSel === 'kalinka' && s.song === 'kalinka' && localStorage.getItem('tetrisify-song') === 'kalinka' &&
-      document.querySelector('.t-song.sel').dataset.id === 'kalinka' && document.getElementById('songSelect').value === 'kalinka';
+  ok('the style reel holds Auto + 9 remixes, with Auto in focus by default', await page.evaluate(() => {
+    const ids = [...document.querySelectorAll('#tStyleReel .t-item')].map(b => b.dataset.id);
+    return ids.length === 10 && ['cpop', 'kpop', 'xmas', 'jazz'].every(i => ids.includes(i)) &&
+      document.querySelector('#tStyleReel .t-item.on').dataset.id === 'chain';
   }));
-  await page.click('.t-song[data-id="shuffle"]');
-  ok('picking Shuffle saves it', await page.evaluate(() => localStorage.getItem('tetrisify-song')) === 'shuffle');
-  await page.click('#tSettingsBtn');
+  await page.waitForTimeout(1300);
+  ok('the typewriter subtitle finishes', (await page.textContent('#tSub')) === 'Stack the blocks. Remix the classic.');
+  await page.keyboard.press('ArrowDown');
+  await page.waitForTimeout(700);
+  ok('↓ spins the song reel to the next record and saves it', await page.evaluate(() =>
+    window.TetrisifyAudio.state().songSel === 'korobeiniki' && localStorage.getItem('tetrisify-song') === 'korobeiniki' &&
+    document.querySelector('#tSongReel .t-item.on').dataset.id === 'korobeiniki' && window.TetrisifyTitle.reels[0] === 'korobeiniki'));
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowDown');
+  await page.waitForTimeout(700);
+  ok('→ switches to the style reel and ↓ spins it', await page.evaluate(() =>
+    document.getElementById('tStyleReel').classList.contains('active') &&
+    window.TetrisifyAudio.state().source === window.TetrisifyTitle.reels[1] && window.TetrisifyTitle.reels[1] !== 'chain'));
+  await page.click('#tSongReel .t-item[data-id="kalinka"]', { force: true });
+  await page.waitForTimeout(900);
+  ok('clicking a record spins it into focus and selects it', await page.evaluate(() =>
+    window.TetrisifyAudio.state().songSel === 'kalinka' && document.getElementById('songSelect').value === 'kalinka'));
+  await page.mouse.move(5, 5);
+  await page.evaluate(() => { document.getElementById('tStyleReel').focus(); });
+  await page.click('#tJukeBtn');
+  await page.waitForTimeout(300);
+  ok('the jukebox previews the chosen song + style on the title screen', await page.evaluate(() => {
+    const s = window.TetrisifyAudio.state(), j = window.TetrisifyTitle.jukebox;
+    return j.on && s.song === 'kalinka' && s.style === j.style && document.getElementById('title').classList.contains('juke-on') &&
+      document.getElementById('tJukeBtn').getAttribute('aria-pressed') === 'true';
+  }));
+  await page.click('#tJukeBtn');
+  await page.waitForTimeout(300);
+  ok('stopping the jukebox returns to the title theme', await page.evaluate(() =>
+    !window.TetrisifyTitle.jukebox.on && window.TetrisifyAudio.state().style === 'tundra' &&
+    !document.getElementById('title').classList.contains('juke-on')));
+  await page.evaluate(() => { document.getElementById('tSongReel').focus(); });
+  for (let i = 0; i < 2; i++) await page.keyboard.press('ArrowUp');
+  await page.waitForTimeout(900);
+  ok('spinning back to Shuffle saves it', await page.evaluate(() => localStorage.getItem('tetrisify-song')) === 'shuffle');  await page.click('#tSettingsBtn');
   await page.click('[data-fx="subtle"]');
   ok('the effects setting is saved', await page.evaluate(() => localStorage.getItem('tetrisify-fx')) === 'subtle');
   await page.click('[data-fx="full"]');
@@ -115,11 +129,11 @@ const inkOf = (page, sel) => page.evaluate(sel => {
   const zh = await page.evaluate(() => ({
     lang: document.documentElement.lang, saved: localStorage.getItem('tetrisify-lang'),
     sub: document.getElementById('tSub').textContent, play: document.querySelector('#tPlay span').textContent,
-    card: document.querySelector('.t-card[data-id="xmas"] b').textContent,
-    auto: document.querySelector('.t-card[data-id="chain"] b').textContent,
+    card: document.querySelector('#tStyleReel .t-item[data-id="xmas"] b').textContent,
+    auto: document.querySelector('#tStyleReel .t-item[data-id="chain"] b').textContent,
     seg: document.querySelector('#tSettings [data-lang="zh"]').classList.contains('on'),
     opt: [...document.querySelectorAll('#trackSelect option')].map(o => o.textContent).join('|'),
-    song: document.querySelector('.t-song[data-id="volga"] b').textContent,
+    song: document.querySelector('#tSongReel .t-item[data-id="volga"] b').textContent,
     songOpt: [...document.querySelectorAll('#songSelect option')].map(o => o.textContent).join('|'),
     lvl: [...document.querySelectorAll('#levelTrackBehavior option')].map(o => o.textContent).join('|'),
     sound: document.getElementById('btnSound').textContent, hold: document.querySelector('#holdCard h2').textContent
@@ -137,7 +151,7 @@ const inkOf = (page, sel) => page.evaluate(sel => {
   ok('the Settings language switch returns to English', await page.evaluate(() =>
     document.documentElement.lang === 'en' && localStorage.getItem('tetrisify-lang') === 'en' &&
     document.getElementById('tSub').textContent === 'Stack the blocks. Remix the classic.' &&
-    document.querySelector('.t-card[data-id="xmas"] b').textContent === 'Snow Globe'));
+    document.querySelector('#tStyleReel .t-item[data-id="xmas"] b').textContent === 'Snow Globe'));
   ok('board canvas has real pixels', await page.evaluate(() =>
     document.getElementById('board').width > 200));
   ok('next preview is drawn', (await inkOf(page, '#next')) > 0.02,
@@ -232,6 +246,22 @@ const inkOf = (page, sel) => page.evaluate(sel => {
   await page.waitForTimeout(200);
   ok('P pauses the game', await page.evaluate(() =>
     document.getElementById('ovTitle').textContent === 'PAUSED'));
+  const contrast = () => page.evaluate(() => ['ovBtn', 'ovBtn2', 'ovBtn3'].map(id => {
+    const e = document.getElementById(id); if (!e || !e.offsetParent) return 99;
+    const lum = c => { const v = c.match(/[\d.]+/g).slice(0, 3).map(x => { x /= 255; return x <= .03928 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4); });
+      return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
+    let bg = getComputedStyle(e).backgroundColor;
+    const img = getComputedStyle(e).backgroundImage;
+    if (/rgba\(.*, 0\)$/.test(bg) || bg === 'transparent') bg = img.includes('gradient') ? img.match(/rgba?\([^)]*\)/)[0] : 'rgb(10,6,6)';   // ghost buttons sit on the dark overlay
+    const a = lum(getComputedStyle(e).color), b = lum(bg);
+    return (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+  }));
+  const cPsy = await contrast();
+  await page.evaluate(() => window.TetrisifyGame.setVisuals('soviet'));
+  const cSov = await contrast();
+  await page.evaluate(() => window.TetrisifyGame.setVisuals('psy'));
+  ok('every pause button is readable in every theme (contrast ≥ 4.5)', [...cPsy, ...cSov].every(c => c >= 4.5),
+    JSON.stringify({ cPsy, cSov }));
   await page.keyboard.press('p');
   await page.waitForTimeout(200);
   ok('P resumes the game', await page.evaluate(() =>
@@ -253,6 +283,8 @@ const inkOf = (page, sel) => page.evaluate(sel => {
     !document.getElementById('overlay').classList.contains('show')));
   ok('the new game starts from zero', (await page.textContent('#score')) === '0');
 
+  if (process.env.SKIP_AUDIO) console.log('\n  (audio engine section skipped: SKIP_AUDIO)');
+  else {
   section('Audio engine');
   const aud = await page.evaluate(() => {
     const A = window.TetrisifyAudio;
@@ -328,6 +360,8 @@ const inkOf = (page, sel) => page.evaluate(sel => {
   ok('every remix and effect passes the warm/gentle listening limits (sharpness, presence, tilt, clicks, buzz)',
     audit.problems.length === 0, audit.problems.join(' | '));
   ok('no errors from the audio engine', errors.length === 0, errors.join(' | '));
+
+  }
 
   section('Layout');
   const box = await page.locator('.game').boundingBox();

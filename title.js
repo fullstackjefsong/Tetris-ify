@@ -243,107 +243,183 @@ function drawBg(now, dt){
   root.style.setProperty('--grain', `url(${c.toDataURL()})`);
 }
 
-/* ---------- song chips ---------- */
-const songsEl = $('tSongs');
-const chips = [];
-function buildSongs(){
-  const a = A(); if (!a || !songsEl) return;
-  // Shuffle comes first, like Auto among the remix styles
-  for (const s of [null].concat(a.songs)){
-    const id = s ? s.id : 'shuffle';
-    const b = document.createElement('button');
-    b.className = 't-song'; b.type = 'button'; b.dataset.id = id;
-    b.innerHTML = '<b></b><span></span>';
-    b._song = s;
-    // hovering a song auditions it in the title remix; Shuffle stays on the title theme
-    const aud = s ? id : null;
-    b.addEventListener('pointerenter', () => hoverSong(aud));
-    b.addEventListener('focus', () => hoverSong(aud));
-    b.addEventListener('pointerleave', () => hoverSong(null));
-    b.addEventListener('blur', () => hoverSong(null));
-    b.addEventListener('click', () => { a.setSong(id); a.sfx('ui'); paintSongs(); });
-    songsEl.appendChild(b); chips.push(b);
-  }
-  labelSongs();
-  paintSongs();
+/* ---------- jukebox: two spinning record reels (song, style) and a turntable that previews the pair ---------- */
+const STEP = 22 * Math.PI / 180;           // angle between neighbouring records on a reel
+const mod = (a, n) => ((a % n) + n) % n;
+const SONG_COLORS = ['#f87171', '#fb923c', '#facc15', '#4ade80', '#22d3ee', '#818cf8', '#e879f9', '#f472b6'];
+const reels = [];
+let activeReel = 0, lastTick = 0;
+function detent(){
+  const now = performance.now(), a = A();
+  if (a && now - lastTick > 45){ lastTick = now; a.sfx('move'); }
 }
-function labelSongs(){
-  for (const b of chips){
-    const s = b._song;
-    if (!s){
-      b.firstChild.textContent = tr('song.shuffleChip', null, 'Shuffle');
-      b.lastChild.textContent = '⤨';
-      b.title = tr('song.shuffleTip', null, 'A different song every level');
-      continue;
+function setActive(i){
+  activeReel = i;
+  reels.forEach((r, j) => r.el.classList.toggle('active', j === i));
+}
+function makeReel(el, kind, items, commit){
+  const win = el.querySelector('.t-reel-win'), drum = el.querySelector('.t-drum'), spools = el.querySelectorAll('.t-spool');
+  const N = items.length;
+  const r = { el, kind, items, pos: 0, target: 0, drag: null, shown: -1, committed: null, h: 0, acc: 0 };
+  items.forEach((it, i) => {
+    const b = document.createElement('div');
+    b.className = 't-item'; b.dataset.id = it.id; b.dataset.i = i; b.setAttribute('role', 'option');
+    b.style.setProperty('--c1', it.colors[0]); b.style.setProperty('--c2', it.colors[1]);
+    b.innerHTML = '<i class="t-disc"></i><b></b><span></span>';
+    drum.appendChild(b); it.el = b;
+  });
+  r.index = () => mod(Math.round(r.pos), N);
+  r.item = () => items[r.index()];
+  r.find = id => Math.max(0, items.findIndex(x => x.id === id));
+  r.step = d => { r.target = Math.round(r.target) + d; };
+  // shortest way round the reel to record i
+  r.goTo = i => { const cur = Math.round(r.target); r.target = cur + mod(i - cur + N / 2, N) - N / 2; };
+  r.jump = i => { r.pos = r.target = i; r.committed = items[i].id; r.render(true); };
+  r.render = quiet => {
+    const h = r.h || (r.h = items[0].el.offsetHeight || 34), R = h / (2 * Math.tan(STEP / 2));
+    drum.style.transform = `translateZ(${-R}px)`;
+    for (let i = 0; i < N; i++){
+      const ang = (mod(i - r.pos + N / 2, N) - N / 2) * STEP, e = items[i].el, vis = Math.abs(ang) < 1.4;
+      e.style.visibility = vis ? '' : 'hidden';
+      if (!vis) continue;
+      e.style.transform = `translateY(-50%) rotateX(${(-ang).toFixed(4)}rad) translateZ(${R.toFixed(1)}px)`;
+      e.style.opacity = Math.max(0, Math.cos(ang) * 1.2 - .2).toFixed(3);
     }
-    b.firstChild.textContent = I18N ? I18N.song(s) : s.name;
-    b.lastChild.textContent = s.ru;
-    b.title = tr('song.oneTip', null, 'Play this song');
-  }
-}
-let songTimer;
-function hoverSong(id){
-  clearTimeout(songTimer);
-  songTimer = setTimeout(() => { const a = A(); if (a && visible) a.auditionSong(id); }, id ? 140 : 260);
-}
-function paintSongs(){
-  const a = A(), sel = a ? a.state().songSel : 'shuffle';
-  for (const b of chips) b.classList[b.dataset.id === sel ? 'add' : 'remove']('sel');
+    for (const s of spools) s.style.backgroundPositionY = (-r.pos * h * .5).toFixed(1) + 'px';
+    const idx = r.index();
+    if (idx !== r.shown){
+      items.forEach((it, i) => { it.el.classList.toggle('on', i === idx); it.el.setAttribute('aria-selected', i === idx ? 'true' : 'false'); });
+      if (r.shown >= 0 && !quiet) detent();
+      r.shown = idx;
+      paintDeck();
+    }
+  };
+  r.update = dt => {
+    if (r.drag){ r.render(); return; }
+    const diff = r.target - r.pos;
+    if (Math.abs(diff) > .001){ r.pos += diff * (1 - Math.exp(-dt / 70)); r.render(); return; }
+    if (r.pos !== r.target){ r.pos = r.target; r.render(); }
+    const id = r.item().id;
+    if (id !== r.committed){ r.committed = id; commit(id); }
+  };
+
+  win.addEventListener('pointerdown', e => {
+    if (e.button) return;
+    win.setPointerCapture(e.pointerId);
+    const now = performance.now();
+    r.drag = { y: e.clientY, p: r.pos, ly: e.clientY, lt: now, v: 0, moved: 0, hit: e.target };
+    setActive(reels.indexOf(r));
+  });
+  win.addEventListener('pointermove', e => {
+    const d = r.drag; if (!d) return;
+    const now = performance.now(), h = r.h || 34;
+    d.moved = Math.max(d.moved, Math.abs(e.clientY - d.y));
+    r.pos = d.p + (d.y - e.clientY) / h;
+    d.v = d.v * .6 + (d.ly - e.clientY) / h / Math.max(1, now - d.lt) * 1000 * .4;
+    d.ly = e.clientY; d.lt = now;
+  });
+  const release = () => {
+    const d = r.drag; if (!d) return;
+    r.drag = null;
+    if (d.moved < 5){
+      const it = d.hit && d.hit.closest && d.hit.closest('.t-item');
+      if (it) r.goTo(+it.dataset.i); else r.target = Math.round(r.pos);
+    } else r.target = Math.round(r.pos + Math.max(-8, Math.min(8, d.v * .18)));   // flick: coast a few records
+  };
+  win.addEventListener('pointerup', release);
+  win.addEventListener('pointercancel', release);
+  win.addEventListener('wheel', e => {
+    e.preventDefault();
+    setActive(reels.indexOf(r));
+    r.acc += e.deltaY;
+    if (Math.abs(r.acc) >= 40){ r.step(Math.sign(r.acc)); r.acc = 0; }
+  }, { passive: false });
+  el.addEventListener('focus', () => setActive(reels.indexOf(r)));
+  reels.push(r);
+  return r;
 }
 
-/* ---------- remix cards ---------- */
-const cardsEl = $('tCards');
-const cards = [];
-function buildCards(){
-  const a = A(); if (!a) return;
-  const items = [{ id: 'chain', colors: ['#67e8f9', '#f472b6'] }]
+function labelReels(){
+  if (reels.length < 2) return;
+  for (const it of reels[0].items){
+    const [b, s] = [it.el.children[1], it.el.children[2]];
+    if (!it.song){ b.textContent = tr('song.shuffleChip', null, 'Shuffle'); s.textContent = tr('t.everyLevel', null, 'EVERY LEVEL'); }
+    else { b.textContent = I18N ? I18N.song(it.song) : it.song.name; s.textContent = it.song.ru; }
+  }
+  for (const it of reels[1].items){
+    const [b, s] = [it.el.children[1], it.el.children[2]], l = it.style ? (I18N ? I18N.style(it.style) : it.style) : null;
+    b.textContent = l ? l.name : tr('t.auto', null, 'Auto remix');
+    s.textContent = l ? l.tag : tr('t.everyLevel', null, 'EVERY LEVEL');
+  }
+  paintDeck();
+}
+function buildReels(){
+  const a = A(); if (!a || !$('tSongReel')) return;
+  const songs = [{ id: 'shuffle', colors: ['#fbbf24', '#f472b6'] }]
+    .concat(a.songs.map((s, i) => ({ id: s.id, song: s, colors: [SONG_COLORS[i % SONG_COLORS.length], SONG_COLORS[(i + 3) % SONG_COLORS.length]] })));
+  const styles = [{ id: 'chain', colors: ['#67e8f9', '#f472b6'] }]
     .concat(a.styles.map(s => ({ id: s.id, style: s, colors: s.colors })));
-  for (const it of items){
-    const b = document.createElement('button');
-    b.className = 't-card'; b.type = 'button'; b.dataset.id = it.id;
-    b.style.setProperty('--c1', it.colors[0]); b.style.setProperty('--c2', it.colors[1]);
-    b.innerHTML = '<b></b><span></span>';
-    b._style = it.style;
-    b.addEventListener('pointerenter', () => hover(it.id));
-    b.addEventListener('focus', () => hover(it.id));
-    b.addEventListener('pointerleave', () => hover(null));
-    b.addEventListener('blur', () => hover(null));
-    b.addEventListener('click', () => pick(it.id));
-    cardsEl.appendChild(b); cards.push(b);
+  makeReel($('tSongReel'), 'song', songs, id => { a.setSong(id); onCommit('song'); });
+  makeReel($('tStyleReel'), 'style', styles, id => { a.setSource(id); onCommit('style'); });
+  labelReels();
+  syncReels();
+  setActive(0);
+}
+// line the reels up with the saved choices (the sidebar can change them during a game)
+function syncReels(){
+  const a = A(); if (!a || reels.length < 2) return;
+  const s = a.state();
+  reels[0].jump(reels[0].find(s.songSel));
+  reels[1].jump(reels[1].find(s.source === 'off' ? 'chain' : s.source));
+}
+
+const deck = { on: false, song: null, style: null };
+const pickOther = (list, prev) => { const c = list.filter(x => x.id !== prev); return c[Math.floor(Math.random() * c.length)].id; };
+// Shuffle and Auto preview a random song / style, so spinning the turntable again is a new surprise
+function resolve(kind){
+  const a = A(), s = reels[0].item(), y = reels[1].item();
+  if (kind !== 'style') deck.song = s.song ? s.song.id : pickOther(a.songs, deck.song);
+  if (kind !== 'song') deck.style = y.style ? y.style.id : pickOther(a.styles, deck.style);
+}
+function onCommit(kind){
+  if (!deck.on) return;
+  const a = A(); resolve(kind);
+  a.audition(deck.style); a.auditionSong(deck.song);
+  paintDeck();
+}
+function jukeStart(){
+  const a = A(); if (!a || reels.length < 2) return;
+  deck.on = true; resolve();
+  a.unlock(); a.sfx('ui'); a.audition(deck.style); a.auditionSong(deck.song);
+  paintDeck();
+}
+function jukeStop(quiet){
+  const was = deck.on;
+  deck.on = false;
+  const a = A();
+  if (a && was && !quiet){ a.sfx('ui'); a.audition(null); a.auditionSong(null); }
+  paintDeck();
+}
+function toggleJuke(){ deck.on ? jukeStop() : jukeStart(); }
+function paintDeck(){
+  if (reels.length < 2) return;
+  const a = A(), s = reels[0].item(), y = reels[1].item(), v = $('tVinyl');
+  v.style.setProperty('--c1', y.colors[0]); v.style.setProperty('--c2', y.colors[1]);
+  $('tVSong').textContent = s.el.children[1].textContent;
+  $('tVStyle').textContent = y.el.children[1].textContent;
+  root.classList.toggle('juke-on', deck.on);
+  const btn = $('tJukeBtn');
+  btn.setAttribute('aria-pressed', deck.on ? 'true' : 'false');
+  btn.firstChild.textContent = deck.on ? '■' : '▶';
+  btn.lastChild.textContent = deck.on ? tr('juke.stop', null, 'Stop') : tr('juke.play', null, 'Preview');
+  let now = tr('juke.hint', null, 'Spin the reels, then preview the pair');
+  if (deck.on && a){
+    const so = a.songs.find(x => x.id === deck.song), st = a.styles.find(x => x.id === deck.style);
+    if (so && st) now = '♪ ' + (I18N ? I18N.song(so) : so.name) + ' · ' + (I18N ? I18N.style(st) : st).name;
   }
-  labelCards();
-  paintCards();
+  $('tNow').textContent = now;
 }
-function labelCards(){
-  for (const b of cards){
-    const s = b._style, l = s ? (I18N ? I18N.style(s) : s) : null;
-    b.firstChild.textContent = l ? l.name : tr('t.auto', null, 'Auto remix');
-    b.lastChild.textContent = l ? l.tag : tr('t.everyLevel', null, 'EVERY LEVEL');
-    b.title = l ? tr('t.oneTip', null, 'Play only this remix') : tr('t.autoTip', null, 'A new remix every level');
-  }
-}
-let hoverTimer;
-function hover(id){
-  clearTimeout(hoverTimer);
-  // a short debounce so sweeping across cards doesn't restart music on every one
-  hoverTimer = setTimeout(() => { const a = A(); if (a && visible) a.audition(id === 'chain' ? null : id); }, id ? 140 : 260);
-}
-function pick(id){
-  const a = A(); if (!a) return;
-  a.setSource(id); a.sfx('ui');
-  paintCards();
-}
-function paintCards(){
-  const a = A(), src = a ? a.state().source : 'chain';
-  for (const b of cards) b.classList[b.dataset.id === src ? 'add' : 'remove']('sel');
-}
-let focusIdx = -1;
-function moveCard(dir){
-  if (!cards.length) return;
-  if (focusIdx < 0){ const a = A(); focusIdx = Math.max(0, cards.findIndex(b => b.dataset.id === (a && a.state().source))); }
-  else focusIdx = (focusIdx + dir + cards.length) % cards.length;
-  cards[focusIdx].focus();
-}
+$('tJukeBtn').addEventListener('click', e => { e.stopPropagation(); toggleJuke(); });
 
 /* ---------- settings ---------- */
 function paintSettings(){
@@ -377,7 +453,7 @@ for (const b of root.querySelectorAll('[data-lang]')) b.addEventListener('click'
   const a = A(); if (a) a.sfx('ui');
 });
 if (I18N) I18N.onChange(() => {
-  labelCards(); labelSongs(); paintSettings(); paintStats();
+  labelReels(); paintSettings(); paintStats();
   clearInterval(subTimer); $('tSub').textContent = SUB();
 });
 
@@ -394,8 +470,8 @@ function paintStats(){
 /* ---------- play / show / hide ---------- */
 function play(){
   if (!visible) return;
+  jukeStop(true);
   const a = A(); if (a){ a.unlock(); a.audition(null); a.auditionSong(null); }
-  clearTimeout(hoverTimer);
   hide();
   if (G()) G().play();
 }
@@ -408,8 +484,7 @@ function show(){
   visible = true;
   root.classList.remove('hide'); root.removeAttribute('aria-hidden');
   if (G()) G().titleUp(true);
-  paintStats(); paintCards(); paintSongs(); paintSettings();
-  focusIdx = -1;
+  paintStats(); syncReels(); setActive(0); jukeStop(true); paintSettings();
   last = performance.now();
   startIntro();
   skipIntro();                     // coming back from a game: skip straight to the menu
@@ -425,12 +500,16 @@ window.addEventListener('keydown', e => {
   e.stopImmediatePropagation();
   const a = A(); if (a) a.unlock();
   if (skipIntro()){ e.preventDefault(); return; }
-  const onBtn = e.target && e.target.closest && e.target.closest('.t-card, .t-seg button, .t-toggle, .t-link');
+  const onBtn = e.target && e.target.closest && e.target.closest('.t-seg button, .t-toggle, .t-link, .t-juke-btn');
   if (k === 'Enter' || k === ' '){
     if (onBtn) return;            // let the focused control handle it
     e.preventDefault(); play();
+  } else if (k === 'ArrowUp' || k === 'ArrowDown'){
+    e.preventDefault(); if (reels[activeReel]) reels[activeReel].step(k === 'ArrowDown' ? 1 : -1);
   } else if (k === 'ArrowRight' || k === 'ArrowLeft'){
-    e.preventDefault(); moveCard(k === 'ArrowRight' ? 1 : -1);
+    e.preventDefault(); setActive(k === 'ArrowRight' ? 1 : 0);
+  } else if (k === 'j' || k === 'J'){
+    e.preventDefault(); toggleJuke();
   } else if (k === 'Escape'){
     const p = $('tSettings');
     if (p.classList.contains('open')){ p.classList.remove('open'); $('tSettingsBtn').setAttribute('aria-expanded', 'false'); }
@@ -447,18 +526,21 @@ function loop(now){
   if (document.hidden) return;
   drawBg(now, dt);
   drawWord(now);
+  for (const r of reels) r.update(dt);
 }
 function fit(){
   root.style.setProperty('--tz', Math.max(.72, Math.min(1.5, innerWidth / 1280, innerHeight / 820)).toFixed(3));
   sizeBg(); sizeWord();
+  for (const r of reels){ r.h = 0; r.render(true); }
 }
 window.addEventListener('resize', fit);
 
 fit();
-buildSongs(); buildCards(); paintStats(); paintSettings();
+buildReels(); paintStats(); paintSettings();
 if (G()) G().titleUp(true);
 startIntro();
 requestAnimationFrame(loop);
 
-window.TetrisifyTitle = { show, hide, play, skip: skipIntro, get visible(){ return visible; }, get phase(){ return phase; } };
+window.TetrisifyTitle = { show, hide, play, skip: skipIntro, get visible(){ return visible; }, get phase(){ return phase; },
+  get reels(){ return reels.map(r => r.item().id); }, get jukebox(){ return { ...deck }; } };
 })();

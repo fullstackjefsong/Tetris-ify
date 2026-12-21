@@ -24,7 +24,7 @@ Six Russian classics, all arranged in A minor so any song plays in any remix sty
 | Troika | Вот мчится тройка почтовая | Folk song, c. 1901 (三套车 in Chinese), from the a-pesni.org score |
 | Katyusha | Катюша | Matvey Blanter, 1938 (喀秋莎 in Chinese), from the CC0 [Wikimedia Commons score](https://commons.wikimedia.org/wiki/File:Katyusha_basic_sheet_music.png) |
 
-Pick the song from the title-screen chips or the Remix panel's **Song** list. **Shuffle** comes
+Pick the song on the title-screen jukebox or in the Remix panel's **Song** list. **Shuffle** comes
 first and is the default: every level plays a different song, in a fresh random order each run, just
 as **Auto remix** gives every level a new style. **On level-up** is either **New track every level**
 or **Stay on this track**. A new song is one data entry in `audio.js` and automatically gets
@@ -58,7 +58,7 @@ such as hard drops and Tetrises.
 
 ## Install
 
-Download `Tetris-ify-Setup-1.8.0.exe` (Windows ARM64) from
+Download `Tetris-ify-Setup-1.9.0.exe` (Windows ARM64) from
 [Releases](https://github.com/fullstackjefsong/Tetris-ify/releases/latest), or build it yourself
 into `dist\` with `npm run dist`. The installer adds Start-menu and desktop shortcuts.
 It is not code-signed, so on first run Windows SmartScreen will show a warning: choose
@@ -90,10 +90,12 @@ well pulses with the music.
 
 The game opens on a SONG Labs title screen. The logo intro docks to the corner, the block
 wordmark drops in, and tetrominoes drift behind a spectrum ribbon that moves with the music.
-**Play** (or Enter) starts a run. The **Song** chips pick the tune, and the
-**Remix style** cards pick the arrangement: hover over a chip or card to preview it, and click it
-to make it the soundtrack. The song row scrolls sideways, so it has room for more songs.
-← → also move between cards. The panel shows your best score and last run,
+**Play** (or Enter) starts a run. Below it is a jukebox: two spinning record reels, **Song** on
+the left and **Remix style** on the right, with **Shuffle** and **Auto remix** in focus by default.
+Drag or flick a reel, scroll over it, click a record, or use ↑ ↓ (← → switch reels). Whatever
+lands in the window becomes the soundtrack. **Preview** (or J) drops the needle on the turntable
+and plays that song in that style right on the title screen; keep spinning to hear other pairs.
+Both reels wrap around, so they have room for more songs and styles. The panel shows your best score and last run,
 and **Settings** sets the effects level and screen shake. Choose **Title** from the pause or
 game-over menu to return to the title screen.
 
@@ -127,10 +129,13 @@ brighten on the beat, and flare on line clears. Blocks get an iridescent sheen, 
 rainbow, and a Tetris spins the board through the color wheel. The well stays dark so pieces are
 always easy to read. With reduced motion turned on in Windows, it defaults to Classic.
 
-**Soviet retro** sets the game on Red Square at night: the Historical Museum, the Kremlin wall,
-Lenin's Mausoleum, the Senate flying the red flag, Spasskaya Tower with its ruby star and a clock
-that keeps real time, and St. Basil's onion domes, under constructivist rays that pulse with the
-beat. Big clears fire a salute. The well becomes the green-phosphor screen of the Электроника-60
+**Soviet retro** sets the game on Red Square, painted like a period propaganda poster at dusk:
+the Historical Museum, the Kremlin wall, Lenin's Mausoleum, the Senate flying the red flag,
+Spasskaya Tower with its ruby star and a clock that keeps real time, and St. Basil's onion domes,
+rim-lit in gold under a constructivist sunburst and sweeping searchlights, with a cobbled square
+and a halftone print finish. Big clears fire a salute. The UI becomes a beige Электроника
+computer: red ★ title strips, green-phosphor CRT panels and chunky keycap buttons, with a СССР
+badge on the well. The well becomes the green-phosphor screen of the Электроника-60
 that Tetris was written on in 1984 (the ghost piece is drawn in its original `[]` characters), the
 side flanks show a terminal readout, and the pieces turn to red, gold, cream and steel enamel.
 
@@ -151,7 +156,7 @@ npm run dist           # build the Windows installer into dist\
 | `index.html` | Game logic, rendering, input, and layout |
 | `i18n.js` | Interface text in English and Simplified Chinese |
 | `psy.js` | Psychedelic WebGL backdrop (liquid light show) |
-| `soviet.js` | Soviet retro backdrop (Red Square at night) |
+| `soviet.js` | Soviet retro backdrop (Red Square, poster style) |
 | `fx.js` | Gameplay effects layer (particles, sweeps, shake, combo heat, beat glow) |
 | `title.js` / `title.css` | Title screen |
 | `assets/` | SONG Labs logo |
