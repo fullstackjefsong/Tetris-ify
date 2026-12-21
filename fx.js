@@ -87,13 +87,13 @@ window.TetrisifyFX = function createFX(cv, colors){
         // the landing sends a shockwave through the well
         let sx = 0, sy = 0; for (const [x, y] of cells){ sx += x; sy += y; }
         rings.push({ x: (sx / cells.length + .5) * cell, y: (sy / cells.length + .5) * cell, t: 0, dur: 520, color: rainbow(), wave: true });
-        kick(Math.min(18, 5 + dist * .9), 340);
+        kick(Math.min(34, 10 + dist * 1.6), 520);
       } else if (mode === 'full' && dist >= 2) kick(Math.min(4, 1.4 + dist / 6), 170);
     },
     lock(cells){
       if (!k()) return;
       flashes.push({ cells: cells.slice(), t: 0, dur: wild() ? 260 : 170 });
-      if (wild()) kick(3, 130);
+      if (wild()) kick(7, 200);
     },
     // the light runs from the middle of each clearing row to its ends
     clearStart(rows, dur, big){
@@ -328,7 +328,7 @@ window.TetrisifyFX = function createFX(cv, colors){
         if (f <= 0){ shake.amp = 0; return { x: 0, y: 0, r: 0 }; }
         const a = shake.amp * f * f, y = a * Math.cos(shake.t / 18);
         if (!wild()) return { x: 0, y, r: 0 };
-        return { x: a * .8 * Math.sin(shake.t / 13), y, r: a * .09 * Math.sin(shake.t / 23) };
+        return { x: a * 1.1 * Math.sin(shake.t / 11), y: y * 1.25, r: a * .16 * Math.sin(shake.t / 19) };
       }
       return { x: 0, y: 0, r: 0 };
 
