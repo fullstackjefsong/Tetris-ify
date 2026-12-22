@@ -9,9 +9,9 @@ const src = fs.readFileSync(__dirname + '/../index.html', 'utf8')
 const EXPORTS = `
 Object.assign(globalThis.__x, {
   collides, rotateM, makePiece, rotate, move, hardDrop, hold, lockNow, applyClear,
-  reset, spawn, softDrop, tSpinKind, draw,
+  reset, spawn, softDrop, tSpinKind, draw, act, release, handleRepeat, levelForLines,
   setRot: v => { lastMoveWasRotate = v },
-  get: () => ({ grid, piece, score, lines, level, state, queue, holdType, clearing, combo, backToBack }),
+  get: () => ({ grid, piece, score, lines, level, state, queue, holdType, clearing, combo, backToBack, cinemaT }),
   setGrid: g => { grid = g },
   setPiece: p => { piece = p },
   setState: s => { state = s },
@@ -226,6 +226,16 @@ section('Tetris scoring (4 lines)');
   ok('back-to-back flag is set after a tetris', st.backToBack === true);
   ok('grid keeps its height after a 4-line clear', st.grid.length === TOTAL, 'height=' + st.grid.length);
   ok('the board is empty again', st.grid.every(r => r.every(c => !c)));
+  ok('an all clear holds play still for its cinematic', st.cinemaT > 0, 'cinemaT=' + st.cinemaT);
+}
+
+section('Move sensitivity');
+{
+  const tap = () => { fresh(); const x0 = X.get().piece.x; X.act('right'); X.handleRepeat(200); X.release('right'); return X.get().piece.x - x0; };
+  ok('a 200 ms press on the default sensitivity moves exactly one cell', tap() === 1);
+  window.TetrisifyGame.setSensitivity('pro');
+  ok('Pro sensitivity auto-repeats within the same press', tap() > 1);
+  window.TetrisifyGame.setSensitivity('normal');
 }
 
 section('Back-to-back bonus');
@@ -295,15 +305,17 @@ section('T-spin detection');
 section('Level progression');
 {
   fresh();
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 20; i++) {
     const gg = X.get().grid;
     gg[TOTAL - 1] = Array(COLS).fill('T');
     X.setPiece(X.makePiece('T'));
     X.lockNow();
     if (X.get().clearing) X.applyClear();
   }
-  ok('10 lines were counted', X.get().lines === 10, 'lines=' + X.get().lines);
-  ok('level rises to 2 after 10 lines', X.get().level === 2, 'level=' + X.get().level);
+  ok('20 lines were counted', X.get().lines === 20, 'lines=' + X.get().lines);
+  ok('level rises to 2 after 20 lines', X.get().level === 2, 'level=' + X.get().level);
+  ok('early levels last longer, then 10 lines per level from level 8',
+    X.levelForLines(19) === 1 && X.levelForLines(40) === 3 && X.levelForLines(114) === 7 && X.levelForLines(115) === 8 && X.levelForLines(125) === 9);
 }
 
 section('Game over');

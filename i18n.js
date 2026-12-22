@@ -37,7 +37,7 @@ const EN = {
 
   'lc.level': 'LEVEL {n}', 'lc.genre': '{genre} remix', 'lc.up': 'Level up', 'lc.faster': 'Faster now',
   'clr.1': 'SINGLE', 'clr.2': 'DOUBLE', 'clr.3': 'TRIPLE', 'clr.4': 'TETRIS',
-  'tspin': 'T-SPIN', 'tspinMini': 'T-SPIN MINI', 'perfect': 'PERFECT CLEAR',
+  'tspin': 'T-SPIN', 'tspinMini': 'T-SPIN MINI', 'perfect': 'ALL CLEAR', 'perfect.kick': 'PERFECT', 'floor': 'BACK TO THE BOTTOM',
 
   't.dialog': 'Tetris-ify title screen', 't.brand': 'Original game & music', 't.presents': 'SONG Labs presents',
   't.sub': 'Stack the blocks. Remix the classic.', 't.play': 'PLAY', 't.chooseRemix': 'Choose a remix',
@@ -46,6 +46,7 @@ const EN = {
   'set.lang': 'Language', 'set.visuals': 'Visuals', 'set.psy': 'Psychedelic', 'set.soviet': 'Soviet retro', 'set.classic': 'Classic',
   'set.fx': 'Visual effects', 'set.full': 'Full', 'set.subtle': 'Subtle', 'set.off': 'Off', 'set.wild': 'Wild',
   'set.shake': 'Screen shake', 'on': 'On', 'off': 'Off',
+  'set.sens': 'Move sensitivity', 'sens.gentle': 'Gentle', 'sens.normal': 'Normal', 'sens.quick': 'Quick', 'sens.pro': 'Pro',
   'f.play': 'Play', 'f.remix': 'Remix', 'f.music': 'Music', 'f.full': 'Fullscreen',
   'f.spin': 'Spin', 'f.reel': 'Reel', 'f.juke': 'Jukebox',
   'juke.title': 'Jukebox', 'juke.play': 'Preview', 'juke.stop': 'Stop', 'juke.aria': 'Preview this song and style',
@@ -86,7 +87,7 @@ const ZH = {
 
   'lc.level': '第 {n} 关', 'lc.genre': '{genre}混音', 'lc.up': '升级', 'lc.faster': '速度提升',
   'clr.1': '单消', 'clr.2': '双消', 'clr.3': '三消', 'clr.4': '四消',
-  'tspin': 'T-SPIN', 'tspinMini': 'T-SPIN 迷你', 'perfect': '完美清屏',
+  'tspin': 'T-SPIN', 'tspinMini': 'T-SPIN 迷你', 'perfect': '全清', 'perfect.kick': '完美', 'floor': '见底！',
 
   't.dialog': 'Tetris-ify 标题画面', 't.brand': '原创游戏与音乐', 't.presents': 'SONG Labs 出品',
   't.sub': '堆叠方块，重混经典。', 't.play': '开始', 't.chooseRemix': '选择混音',
@@ -95,6 +96,7 @@ const ZH = {
   'set.lang': '语言', 'set.visuals': '视觉', 'set.psy': '迷幻', 'set.soviet': '苏联复古', 'set.classic': '经典',
   'set.fx': '视觉特效', 'set.full': '完整', 'set.subtle': '柔和', 'set.off': '关闭', 'set.wild': '狂野',
   'set.shake': '屏幕震动', 'on': '开', 'off': '关',
+  'set.sens': '移动灵敏度', 'sens.gentle': '柔和', 'sens.normal': '标准', 'sens.quick': '灵敏', 'sens.pro': '职业',
   'f.play': '开始', 'f.remix': '混音', 'f.music': '音乐', 'f.full': '全屏',
   'f.spin': '转动', 'f.reel': '转盘', 'f.juke': '点唱机',
   'juke.title': '点唱机', 'juke.play': '试听', 'juke.stop': '停止', 'juke.aria': '试听这首歌和混音风格',

@@ -58,7 +58,7 @@ such as hard drops and Tetrises.
 
 ## Install
 
-Download `Tetris-ify-Setup-1.10.1.exe` (Windows ARM64) from
+Download `Tetris-ify-Setup-1.11.0.exe` (Windows ARM64) from
 [Releases](https://github.com/fullstackjefsong/Tetris-ify/releases/latest), or build it yourself
 into `dist\` with `npm run dist`. The installer adds Start-menu and desktop shortcuts.
 It is not code-signed, so on first run Windows SmartScreen will show a warning: choose
@@ -82,6 +82,13 @@ It is not code-signed, so on first run Windows SmartScreen will show a warning: 
 Gameplay includes SRS wall kicks, a seven-bag randomizer, hold, a five-piece preview, a ghost
 piece, lock delay with move resets, T-spins, combos, and back-to-back bonuses.
 
+**Settings → Move sensitivity** sets how quickly a held ← → starts sliding and how fast it slides:
+**Gentle**, **Normal** (the default), **Quick**, or **Pro**. Normal waits 210 ms before auto-repeat,
+so a quick tap moves exactly one cell.
+
+Early levels last longer: levels 1–7 need 20, 20, 18, 16, 15, 14 and 12 lines, and from level 8
+on every 10 lines is a new level.
+
 The well fills the window's full height, centered in a wide stage between two narrow side bars.
 Everything scales as the window resizes, and in wide windows a faint block skyline beside the
 well pulses with the music.
@@ -96,7 +103,7 @@ Drag or flick a reel, scroll over it, click a record, or use ↑ ↓ (← → sw
 lands in the window becomes the soundtrack. **Preview** (or J) drops the needle on the turntable
 and plays that song in that style right on the title screen; keep spinning to hear other pairs.
 Both reels wrap around, so they have room for more songs and styles. The panel shows your best score and last run,
-and **Settings** sets the effects level and screen shake. Choose **Title** from the pause or
+and **Settings** sets the language, visuals, effects level, move sensitivity and screen shake. Choose **Title** from the pause or
 game-over menu to return to the title screen.
 
 ## Gameplay effects
@@ -106,8 +113,11 @@ game-over menu to return to the title screen.
   with a slight bounce. A Tetris adds a brief slow-motion moment and a bigger sweep.
 - T-spins send out a ring. A combo counter heats up as the combo grows, and a **B2B** badge
   lights up during back-to-back streaks.
-- A **perfect clear** (the board is empty after a clear) throws confetti and awards a bonus of
-  800 / 1200 / 1800 / 2000 × level for 1–4 lines.
+- **见底 / Back to the bottom**: after the stack has piled at least 8 rows high, a clear that
+  reaches the floor row lights up the bottom of the well and calls it out.
+- An **all clear (全清)** empties the whole board: letterbox bars close in, light rays turn, and
+  **ALL CLEAR** punches through with the bonus, while play holds still for a moment. It also throws
+  confetti and awards a bonus of 800 / 1200 / 1800 / 2000 × level for 1–4 lines.
 - Each level-up shows a level card with the new remix, and the board palette changes.
 - When the stack nears the top, the edges pulse red and the music goes muffled.
 - Points float up from each clear, the score counts up smoothly, and the well's edge glow and

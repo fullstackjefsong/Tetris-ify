@@ -329,6 +329,46 @@
   #toast.big.pop{animation-duration:1.35s}
   #toast.gold{background:linear-gradient(92deg,#fef3c7,#fde047 45%,#fb923c);-webkit-background-clip:text;background-clip:text;
     filter:drop-shadow(0 0 18px rgba(253,224,71,.8)) drop-shadow(0 2px 6px rgba(0,0,0,.8))}
+  #toast.floor{top:72%;background:linear-gradient(92deg,#ecfeff,#6ee7b7 45%,#22d3ee);-webkit-background-clip:text;background-clip:text;
+    filter:drop-shadow(0 0 18px rgba(110,231,183,.85)) drop-shadow(0 2px 6px rgba(0,0,0,.8))}
+  html.soviet #toast.floor{background:linear-gradient(92deg,#fff4d6,#f2c14e 50%,#fff4d6);-webkit-background-clip:text;background-clip:text}
+
+  /* 全清 / all clear: letterbox bars close in, light rays turn, and the title punches through */
+  #cinema{position:fixed;inset:0;z-index:60;pointer-events:none;display:none;place-items:center;overflow:hidden}
+  #cinema.show{display:grid}
+  #cinema::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,.15) 15%,rgba(0,0,0,.78) 75%);
+    animation:cfade 2.6s ease forwards}
+  #cinema .cb{position:absolute;left:0;right:0;height:13vh;background:#000;animation:cbar 2.6s cubic-bezier(.7,0,.2,1) forwards}
+  #cinema .cb.top{top:0;transform-origin:top}
+  #cinema .cb.bot{bottom:0;transform-origin:bottom}
+  #cinema .c-rays{position:absolute;left:50%;top:50%;width:220vmax;height:220vmax;margin:-110vmax 0 0 -110vmax;
+    background:repeating-conic-gradient(from 0deg,rgba(255,226,130,.2) 0 5deg,transparent 5deg 15deg);
+    -webkit-mask-image:radial-gradient(circle,#000 4%,transparent 30%);mask-image:radial-gradient(circle,#000 4%,transparent 30%);
+    animation:crays 2.6s linear forwards}
+  #cinema .c-txt{position:relative;text-align:center;animation:ctxt 2.6s cubic-bezier(.2,.9,.25,1) forwards}
+  #cinema .c-kick{font-size:clamp(12px,1.5vw,20px);font-weight:800;letter-spacing:.7em;margin-right:-.7em;color:#fde68a;text-shadow:0 2px 10px #000}
+  #cinema .c-title{font-size:clamp(56px,11vw,170px);font-weight:900;line-height:1.05;letter-spacing:.05em;white-space:nowrap;
+    background:linear-gradient(100deg,#fde047 0%,#fff7d6 22%,#fde047 38%,#fb923c 55%,#fff 68%,#fde047 85%);background-size:260% 100%;
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 0 34px rgba(253,224,71,.75)) drop-shadow(0 8px 24px rgba(0,0,0,.9));animation:cshine 2.6s linear forwards}
+  #cinema .c-sub{margin-top:.5em;font-size:clamp(16px,2.2vw,30px);font-weight:800;letter-spacing:.25em;color:#fff;text-shadow:0 0 18px rgba(253,224,71,.8),0 2px 10px #000}
+  html.soviet #cinema .c-title{background-image:linear-gradient(100deg,#e0312b 0%,#fff4d6 25%,#f2c14e 45%,#e0312b 65%,#fff4d6 85%)}
+  html.soviet #cinema .c-kick{color:#f2c14e}
+  html.wild #cinema .c-title{filter:drop-shadow(6px 0 0 rgba(255,0,110,.7)) drop-shadow(-6px 0 0 rgba(0,240,255,.7)) drop-shadow(0 0 40px hsl(var(--wh) 100% 60%))}
+  html.wild #cinema .c-rays{filter:hue-rotate(var(--wh)) saturate(2)}
+  @keyframes cfade{0%{opacity:0}12%,80%{opacity:1}100%{opacity:0}}
+  @keyframes cbar{0%{transform:scaleY(0)}14%,80%{transform:scaleY(1)}100%{transform:scaleY(0)}}
+  @keyframes crays{0%{opacity:0;transform:rotate(0) scale(.5)}15%,78%{opacity:1}100%{opacity:0;transform:rotate(50deg) scale(1.15)}}
+  @keyframes ctxt{
+    0%{opacity:0;transform:scale(2.2);filter:blur(14px)}
+    13%{opacity:1;transform:scale(.94);filter:blur(0)}
+    22%{transform:scale(1)}
+    80%{opacity:1;transform:scale(1.05)}
+    100%{opacity:0;transform:scale(1.18);filter:blur(6px)}
+  }
+  @keyframes cshine{from{background-position:100% 0}to{background-position:-60% 0}}
+  @media (prefers-reduced-motion:reduce){ #cinema .c-rays,#cinema .c-txt,#cinema .c-title{animation:none} }
+
   @keyframes pop{
     0%{opacity:0;transform:translate(-50%,-50%) scale(.7)}
     16%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}
@@ -409,6 +449,8 @@
 </head>
 <body>
 <div id="wild" aria-hidden="true"></div>
+<div id="cinema" aria-live="polite"><i class="cb top"></i><i class="cb bot"></i><div class="c-rays"></div>
+  <div class="c-txt"><div class="c-kick" id="cinemaKick"></div><div class="c-title" id="cinemaTitle"></div><div class="c-sub" id="cinemaSub"></div></div></div>
 
 <div class="game" id="game">
 
@@ -573,6 +615,9 @@
         <span><span data-i18n="set.fx">Visual effects</span><span class="t-seg">
           <button type="button" data-fx="wild" data-i18n="set.wild">Wild</button><button type="button" data-fx="full" data-i18n="set.full">Full</button><button type="button" data-fx="subtle" data-i18n="set.subtle">Subtle</button><button type="button" data-fx="off" data-i18n="set.off">Off</button>
         </span></span>
+        <span><span data-i18n="set.sens">Move sensitivity</span><span class="t-seg">
+          <button type="button" data-sens="gentle" data-i18n="sens.gentle">Gentle</button><button type="button" data-sens="normal" data-i18n="sens.normal">Normal</button><button type="button" data-sens="quick" data-i18n="sens.quick">Quick</button><button type="button" data-sens="pro" data-i18n="sens.pro">Pro</button>
+        </span></span>
         <span><span data-i18n="set.shake">Screen shake</span><button type="button" class="t-toggle" id="tShake" aria-pressed="true">On</button></span>
       </div>
     </div>
@@ -644,7 +689,22 @@ const KICKS_I = {
 };
 
 const LOCK_DELAY = 500, MAX_RESETS = 15, CLEAR_MS = 240;
-const DAS = 150, ARR = 35, SOFT_MS = 35;
+// left/right sensitivity: [delay before auto-repeat, ms between repeats]
+const SENS = { gentle: [260, 70], normal: [210, 50], quick: [160, 35], pro: [115, 20] };
+let sens = localStorage.getItem('tetrisify-sens');
+if (!SENS[sens]) sens = 'normal';
+let [DAS, ARR] = SENS[sens];
+const SOFT_MS = 35;
+// lines needed to finish each level: the easy early levels last longer, then 10 per level from level 8
+const LEVEL_LINES = [20, 20, 18, 16, 15, 14, 12];
+const levelForLines = n => {
+  let l = 1, need;
+  while (l < 20 && n >= (need = LEVEL_LINES[l - 1] || 10)){ n -= need; l++; }
+  return l;
+};
+// 见底 fires when a clear reaches the floor after the stack had piled at least this high
+const FLOOR_PEAK = 8;
+const CINEMA_MS = 2600;
 const gravityMs = lvl => Math.pow(0.8 - (lvl - 1) * 0.007, lvl - 1) * 1000;
 
 /* ============================ canvases ============================ */
@@ -912,7 +972,7 @@ function showLevelCard(){
 
 /* ============================ state ============================ */
 let grid, piece, holdType, canHold, queue, bag;
-let score = 0, lines = 0, level = 1, combo = -1, backToBack = false;
+let score = 0, lines = 0, level = 1, combo = -1, backToBack = false, peakRows = 0, cinemaT = 0;
 let dropTimer = 0, lockTimer = 0, lockResets = 0, grounded = false;
 let lastMoveWasRotate = false;
 let clearing = null;
@@ -961,8 +1021,8 @@ function reset(){
   grid = newGrid(); bag = []; queue = [];
   for (let i = 0; i < 6; i++) queue.push(nextType());
   holdType = null; canHold = true;
-  score = 0; lines = 0; level = 1; combo = -1; backToBack = false;
-  clearing = null; lastMoveWasRotate = false;
+  score = 0; lines = 0; level = 1; combo = -1; backToBack = false; peakRows = 0;
+  clearing = null; endCinema(); lastMoveWasRotate = false;
   held.left = held.right = false; softHeld = false;
   settle = null; shownScore = 0; fx.reset(); setDanger(false);
   spawn();
@@ -1049,6 +1109,7 @@ function lockNow(){
     if (gy >= 0) grid[gy][gx] = piece.type;
   }
   piece = null;
+  peakRows = Math.max(peakRows, stackRows());
 
   const full = [];
   for (let y = 0; y < TOTAL_ROWS; y++) if (grid[y].every(Boolean)) full.push(y);
@@ -1079,7 +1140,7 @@ function lockNow(){
 
 function applyClear(){
   const { rows, spin } = clearing;
-  const n = rows.length;
+  const n = rows.length, hitFloor = rows.includes(TOTAL_ROWS - 1);
   fx.clearBurst(rows.map(y => ({ y: y - HIDDEN, types: grid[y].slice() })), n === 4);
   // remove bottom-up: splicing top-down would shift the indices still to come
   for (const y of [...rows].sort((a, b) => b - a)) grid.splice(y, 1);
@@ -1113,7 +1174,9 @@ function applyClear(){
 
   score += pts;
   lines += n;
-  const newLevel = Math.min(20, Math.floor(lines / 10) + 1);
+  const newLevel = levelForLines(lines);
+  const floorSeen = hitFloor && !perfect && peakRows >= FLOOR_PEAK;
+  if (hitFloor) peakRows = stackRows();
   const levelled = newLevel > level;
   level = newLevel;
 
@@ -1132,9 +1195,10 @@ function applyClear(){
       g.classList.remove('wild-pop', 'wild-pop-big'); void g.offsetWidth; g.classList.add(cls);
     }
   }
-  if (perfect){
-    fx.perfect(); sfx('perfect');
-    setTimeout(() => toast(tr('perfect'), 'big gold'), 380);
+  if (perfect) allClear(pts);
+  else if (floorSeen){
+    fx.floor();
+    setTimeout(() => toast(tr('floor'), 'big floor'), 380);
   }
   if (levelled){
     if (audio()) audio().levelUp(level);
@@ -1179,6 +1243,7 @@ function tick(ts){
     if (clearing.t >= (clearing.dur || CLEAR_MS)) applyClear(); else draw();
     return;
   }
+  if (cinemaT > 0){ cinemaT -= dt; if (cinemaT <= 0) endCinema(); return; }
   if (!piece) return;
 
   handleRepeat(dt);
@@ -1430,11 +1495,28 @@ function rollScore(dt){
   if (Math.abs(score - shownScore) < .5) shownScore = score;
   $('score').textContent = Math.round(shownScore).toLocaleString();
 }
+const stackRows = () => {
+  for (let y = 0; y < TOTAL_ROWS; y++) if (grid[y].some(Boolean)) return TOTAL_ROWS - y;
+  return 0;
+};
+// 全清: the board is completely empty - a short cinematic, with play held still until it ends
+function allClear(pts){
+  fx.perfect(); sfx('perfect');
+  if (fxMode === 'off'){ setTimeout(() => toast(tr('perfect'), 'big gold'), 380); return; }
+  const c = $('cinema');
+  $('cinemaKick').textContent = tr('perfect.kick');
+  $('cinemaTitle').textContent = tr('perfect');
+  $('cinemaSub').textContent = '+' + pts.toLocaleString();
+  c.classList.remove('show'); void c.offsetWidth; c.classList.add('show');
+  cinemaT = CINEMA_MS;
+  if (fxMode !== 'off' && !reduceMotion) backdrops(b => b.pulse(1));
+}
+function endCinema(){ cinemaT = 0; const c = $('cinema'); if (c) c.classList.remove('show'); }
 let toastTimer;
 function toast(msg, cls){
   const el = $('toast');
   el.textContent = msg;
-  el.classList.remove('pop'); el.classList.remove('big'); el.classList.remove('gold');
+  el.classList.remove('pop', 'big', 'gold', 'floor');
   void el.offsetWidth;
   if (cls) for (const c of cls.split(' ')) if (c) el.classList.add(c);
   el.classList.add('pop');
@@ -1483,7 +1565,7 @@ function act(a){
   if (a === 'left')  held.left = true;
   if (a === 'right') held.right = true;
   if (a === 'soft')  softHeld = true;
-  if (state !== 'playing' || clearing || !piece) return;
+  if (state !== 'playing' || clearing || cinemaT > 0 || !piece) return;
   switch(a){
     case 'left':  dasDir = 0; move(-1); dasDir = -1; dasTimer = 0; arrTimer = 0; break;
     case 'right': dasDir = 0; move(1);  dasDir =  1; dasTimer = 0; arrTimer = 0; break;
@@ -1602,7 +1684,7 @@ onTap('ovBtn2', () => { state = 'menu'; startOrResume(); });
 onTap('ovBtn3', () => toTitle());
 
 function toTitle(){
-  state = 'menu'; piece = null; clearing = null; settle = null;
+  state = 'menu'; piece = null; clearing = null; settle = null; endCinema();
   held.left = held.right = false; softHeld = false;
   hideOverlay(); setDanger(false); combo = -1; backToBack = false; paintCombo(); fx.reset();
   titleUp = true; boardCv.style.transform = '';
@@ -1621,6 +1703,11 @@ window.TetrisifyGame = {
   play, toTitle,
   get fxMode(){ return fxMode; },
   get shake(){ return shakeOn; },
+  get sensitivity(){ return sens; },
+  setSensitivity(m){
+    if (!SENS[m]) return;
+    sens = m; [DAS, ARR] = SENS[m]; localStorage.setItem('tetrisify-sens', m);
+  },
   get best(){ return best; },
   get visuals(){ return visMode; },
   setVisuals(m){

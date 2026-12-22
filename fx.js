@@ -21,7 +21,7 @@ window.TetrisifyFX = function createFX(cv, colors){
   const P = Array.from({ length: POOL }, () => ({ on: false }));
   let pNext = 0;
   const streaks = [], flashes = [], sweeps = [], rings = [], texts = [];
-  let bgFlash = null, bigSweep = null, confettiUntil = 0;
+  let bgFlash = null, bigSweep = null, floorGlow = null, confettiUntil = 0;
   const shake = { amp: 0, t: 0, dur: 1 };
   let clock = 0;
   let danger = false, dangerMix = 0, heat = -1;
@@ -59,7 +59,7 @@ window.TetrisifyFX = function createFX(cv, colors){
     reset(){
       for (const p of P) p.on = false;
       streaks.length = flashes.length = sweeps.length = rings.length = texts.length = 0;
-      bgFlash = bigSweep = null; confettiUntil = 0; shake.amp = 0; heat = -1; danger = false; dirty = true;
+      bgFlash = bigSweep = floorGlow = null; confettiUntil = 0; shake.amp = 0; heat = -1; danger = false; dirty = true;
     },
 
     // cells: [[x, y]] in visible-board cell units at the landing spot
@@ -136,9 +136,26 @@ window.TetrisifyFX = function createFX(cv, colors){
       if (!k()) return;
       rings.push({ x: bw / 2, y: bh / 2, t: 0, dur: 900, color: hexes ? rgb(hexes[0]) : [110, 231, 255], spin: false });
     },
+    // 见底: the stack is dug back down to the floor - light wells up from the bottom of the well
+    floor(){
+      const m = k(); if (!m) return;
+      floorGlow = { t: 0, dur: 1300 };
+      const n = Math.round(46 * m);
+      for (let i = 0; i < n; i++){
+        spawn({ kind: 1, x: Math.random() * bw, y: bh - 2, vx: (Math.random() - .5) * 50, vy: -140 - Math.random() * 300,
+          g: 90, drag: 1.4, size: cell * (.07 + Math.random() * .1), life: 900 + Math.random() * 700,
+          color: wild() ? rainbow() : Math.random() < .5 ? [110, 231, 183] : [103, 232, 249], a: .9 });
+      }
+      rings.push({ x: bw / 2, y: bh, t: 0, dur: 900, color: [110, 231, 183], spin: false });
+      if (wild()) kick(14, 520);
+    },
     perfect(){
       const m = k(); if (!m) return;
       confettiUntil = 0;
+      bigSweep = { t: 0, dur: 900 };
+      bgFlash = { t: 0, dur: 1800, color: [253, 224, 71], wild: wild() };
+      for (let i = 0; i < 3; i++) rings.push({ x: bw / 2, y: bh / 2, t: -i * 220, dur: 1100, color: wild() ? rainbow() : [253, 224, 71], spin: false });
+      if (wild()) kick(30, 1100);
       const n = Math.round(220 * m), pal = Object.values(colors).map(c => rgb(c[0]));
       for (let i = 0; i < n; i++){
         spawn({ kind: 2, x: -ox + Math.random() * W, y: -oy - Math.random() * H * .5,
@@ -181,6 +198,20 @@ window.TetrisifyFX = function createFX(cv, colors){
           const g = ctx.createRadialGradient(bw / 2, bh / 2, 0, bw / 2, bh / 2, Math.max(W, H) * .7);
           g.addColorStop(0, css(bgFlash.color, (bgFlash.wild ? .42 : .22) * f)); g.addColorStop(1, css(bgFlash.color, 0));
           ctx.fillStyle = g; ctx.fillRect(-ox, -oy, W, H);
+        }
+      }
+
+      if (floorGlow){
+        floorGlow.t += dt;
+        const p = floorGlow.t / floorGlow.dur;
+        if (p >= 1) floorGlow = null;
+        else {
+          const top = bh - bh * .55 * ease(Math.min(1, p * 1.6)), f = p < .3 ? 1 : 1 - (p - .3) / .7;
+          const c = wild() ? hue((clock / 6) % 360) : [110, 231, 183];
+          const g = ctx.createLinearGradient(0, bh, 0, top);
+          g.addColorStop(0, css(c, .55 * f)); g.addColorStop(1, css(c, 0));
+          ctx.fillStyle = g; ctx.fillRect(0, top, bw, bh - top);
+          ctx.fillStyle = css(c, .9 * f); ctx.fillRect(-cell * .3, bh - cell * .12, bw + cell * .6, cell * .12);
         }
       }
 
@@ -270,6 +301,7 @@ window.TetrisifyFX = function createFX(cv, colors){
         const r = rings[i]; r.t += dt;
         const p = r.t / r.dur;
         if (p >= 1){ rings.splice(i, 1); continue; }
+        if (p < 0) continue;   // staggered rings wait their turn
         const rad = r.wave ? cell * (.6 + 5 * ease(p)) : (r.spin ? cell * (1 + 2.6 * ease(p)) : Math.hypot(bw, bh) * .55 * ease(p));
         ctx.save();
         ctx.strokeStyle = css(r.color, (r.spin ? .9 : .5) * (1 - p));

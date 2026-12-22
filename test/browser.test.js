@@ -110,6 +110,11 @@ const inkOf = (page, sel) => page.evaluate(sel => {
   await page.click('[data-fx="full"]');
   ok('leaving Wild turns its layer off', await page.evaluate(() =>
     !document.documentElement.classList.contains('wild') && getComputedStyle(document.getElementById('wild')).display === 'none'));
+  await page.click('[data-sens="gentle"]');
+  ok('move sensitivity is offered in settings and saved', await page.evaluate(() =>
+    localStorage.getItem('tetrisify-sens') === 'gentle' && document.querySelector('[data-sens="gentle"]').classList.contains('on') &&
+    window.TetrisifyGame.sensitivity === 'gentle' && document.querySelectorAll('[data-sens]').length === 4));
+  await page.click('[data-sens="normal"]');
   await page.click('#tShake'); await page.click('#tShake');
   ok('the shake toggle round-trips', await page.evaluate(() => localStorage.getItem('tetrisify-shake')) === '1');
   ok('psychedelic visuals are on by default with a live WebGL backdrop', await page.evaluate(() =>
@@ -533,9 +538,9 @@ const inkOf = (page, sel) => page.evaluate(sel => {
   ok('the HUD shows 4 lines', await lab.textContent('#lines') === '4',
     'lines=' + await lab.textContent('#lines'));
   ok('an all-clear Tetris scores the perfect-clear bonus', done.score >= 2800, 'score=' + done.score);
-  const banner = await lab.waitForFunction(() => document.getElementById('toast').textContent === 'PERFECT CLEAR',
-    null, { timeout: 2000 }).then(() => true, () => false);
-  ok('a PERFECT CLEAR banner appears', banner);
+  const banner = await lab.waitForFunction(() => document.getElementById('cinema').classList.contains('show') &&
+    document.getElementById('cinemaTitle').textContent === 'ALL CLEAR', null, { timeout: 2000 }).then(() => true, () => false);
+  ok('an ALL CLEAR cinematic plays', banner);
   await lab.waitForFunction(s => document.getElementById('score').textContent === s,
     done.score.toLocaleString('en-US'), { timeout: 3000 }).catch(() => {});
   ok('the HUD score counts up to the real score', await lab.textContent('#score') === done.score.toLocaleString('en-US'),
@@ -551,7 +556,7 @@ const inkOf = (page, sel) => page.evaluate(sel => {
     const g = Array.from({ length: TOTAL }, () => Array(COLS).fill(null));
     for (let y = TOTAL - 4; y < TOTAL; y++) { g[y] = Array(COLS).fill('L'); g[y][9] = null; }
     g[TOTAL - 5][0] = 'O';
-    __x.setGrid(g); __x.setLines(8);
+    __x.setGrid(g); __x.setLines(18);
     const p = __x.makePiece('I'); p.m = __x.rotateM(p.m, 1); p.r = 1; p.x = 7;
     __x.setPiece(p); __x.hardDrop();
   });
@@ -566,8 +571,22 @@ const inkOf = (page, sel) => page.evaluate(sel => {
   }));
   ok('the combo counter appears on a second clear in a row', fx2.combo && fx2.comboN === '×2', JSON.stringify(fx2));
   ok('the back-to-back badge is lit', fx2.b2b, JSON.stringify(fx2));
-  ok('crossing 10 lines shows the level card with the new remix', fx2.card && fx2.level === '2' && fx2.cardName.length > 2,
+  ok('crossing 20 lines shows the level card with the new remix', fx2.card && fx2.level === '2' && fx2.cardName.length > 2,
     JSON.stringify(fx2));
+
+  // 见底: dig back down to the floor after the stack had piled 8 rows high
+  await lab.evaluate(() => {
+    const COLS = 10, TOTAL = 22;
+    const g = Array.from({ length: TOTAL }, () => Array(COLS).fill(null));
+    for (let y = TOTAL - 8; y < TOTAL - 1; y++) { g[y] = Array(COLS).fill('S'); g[y][0] = g[y][9] = null; }
+    g[TOTAL - 1] = Array(COLS).fill('Z'); g[TOTAL - 1][9] = null;
+    __x.setGrid(g);
+    const p = __x.makePiece('I'); p.m = __x.rotateM(p.m, 1); p.r = 1; p.x = 7;
+    __x.setPiece(p); __x.hardDrop();
+  });
+  const floor = await lab.waitForFunction(() => document.getElementById('toast').textContent === 'BACK TO THE BOTTOM',
+    null, { timeout: 2500 }).then(() => true, () => false);
+  ok('clearing the floor row after a tall stack calls out 见底', floor);
   ok('no errors during the clear animation', lerr.length === 0, lerr.join(' | '));
 
   await browser.close();

@@ -1,6 +1,6 @@
 {
   "name": "tetris-ify",
-  "version": "1.10.1",
+  "version": "1.11.0",
   "description": "Stack the blocks. Remix the classics. An offline Tetris game where every level remixes Russian classics into a new style.",
   "main": "main.js",
   "scripts": {

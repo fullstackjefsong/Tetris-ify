@@ -426,6 +426,7 @@ function paintSettings(){
   const g = G(); if (!g) return;
   for (const b of root.querySelectorAll('[data-fx]')) b.classList[b.dataset.fx === g.fxMode ? 'add' : 'remove']('on');
   for (const b of root.querySelectorAll('[data-vis]')) b.classList[b.dataset.vis === g.visuals ? 'add' : 'remove']('on');
+  for (const b of root.querySelectorAll('[data-sens]')) b.classList[b.dataset.sens === g.sensitivity ? 'add' : 'remove']('on');
   const s = $('tShake');
   s.classList[g.shake ? 'add' : 'remove']('on'); s.textContent = g.shake ? tr('on', null, 'On') : tr('off', null, 'Off');
   s.setAttribute('aria-pressed', g.shake ? 'true' : 'false');
@@ -442,6 +443,10 @@ for (const b of root.querySelectorAll('[data-fx]')) b.addEventListener('click', 
 });
 for (const b of root.querySelectorAll('[data-vis]')) b.addEventListener('click', () => {
   const g = G(); if (g){ g.setVisuals(b.dataset.vis); sprites = {}; wordStill = false; paintSettings(); }
+  const a = A(); if (a) a.sfx('ui');
+});
+for (const b of root.querySelectorAll('[data-sens]')) b.addEventListener('click', () => {
+  const g = G(); if (g){ g.setSensitivity(b.dataset.sens); paintSettings(); }
   const a = A(); if (a) a.sfx('ui');
 });
 $('tShake').addEventListener('click', () => {
