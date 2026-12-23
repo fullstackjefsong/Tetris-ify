@@ -157,17 +157,22 @@ const KANGDING = {
   B: [[...KD_2, ...KD_MOON, ...KD_CITY, ['A4',6], ...KD_MOON, ...KD_CITY, ['A4',22]],
       ['Am G','C Am','Dm C','Am C','Am Dm','C Am','C Am','Am']]
 };
-// 梁祝 love theme (sol mode, 1 = C): the violin's opening period, then its descending answer
-const LZ_1 = [['E4',8],['G4',6],['A4',2]];
-const LZ_2 = [['C5',3],['D5',1],['A4',2],['C5',2],['G4',8]];
-const LZ_3 = [['G5',3],['C5',1],['A4',1],['G4',1],['E4',1],['G4',1],['D4',8]];
-const LZ_4 = [['D4',3],['E4',1],['B3',2],['A3',2],['G3',2],['A3',2],['C4',2],['D4',2]];
-const LZ_5 = [['E4',2],['C4',2],['A3',1],['G3',1],['A3',1],['C4',1],['G3',8]];
+// 梁祝 love theme (He Zhanhao & Chen Gang), from the violin part of the 化蝶 jianpu (1=G, here 1=C, sol mode).
+// One unbroken line in one register: A is the theme to its rising run, B lands the run on 5 and restates it.
+const LZ = [
+  ['E4',4],['G4',3],['A4',1],['C5',3],['D5',1],['A4',1],['C5',1],['G4',2],
+  ['G5',3],['C5',1],['A4',1],['G4',1],['E4',1],['G4',1],['D4',8],
+  ['D5',2],['D5',1],['E5',1],['B4',2],['A4',2],['G4',3],['A4',1],['C5',2],['D5',2],
+  ['E5',2],['C5',2],['A4',1],['G4',1],['A4',1],['C5',1],['G4',8],
+  ['E5',3],['G5',1],['B4',2],['D5',2],['A4',1],['C5',1],['G4',2],['G4',4],
+  ['E5',1],['G5',1],['E5',2],['G4',1],['A4',1],['B4',1],['D5',1],['A4',6],['G4',1],['A4',1],
+  ['C5',3],['D5',1],['G5',2],['E5',2],['D5',2],['E5',1],['D5',1],['C5',2],['A4',1],['G4',1]
+];
+const LZ_RUN = [['E4',4],['C5',4],['A4',1],['C5',1],['A4',1],['G4',1],['E4',1],['G4',1],['A4',1],['C5',1]];
 const BUTTERFLY = {
-  A: [[...LZ_1, ...LZ_2, ...LZ_3, ...LZ_4, ...LZ_5, ...LZ_1, ...LZ_2, ['A4',2],['G4',2],['E4',2],['D4',2],['C4',8]],
-      ['C Am','F C','C G','G Am','Am C','C Am','F C','G C']],
-  B: [[...LZ_3, ...LZ_4, ...LZ_5, ...LZ_1, ...LZ_2, ...LZ_3, ...LZ_4, ...LZ_5],
-      ['C G','G Am','Am C','C Am','F C','C G','G Am','Am C']]
+  through: true,
+  A: [[...LZ, ...LZ_RUN], ['C Am','C G','G C','Am C','Em C','C Am','C G','C Am']],
+  B: [[['G4',12],[null,4], ...LZ], ['C','C Am','C G','G C','Am C','Em C','C Am','C']]
 };
 // 西海情歌 (Dao Lang, 2006), from the 孙世彦 jianpu (1=bA, la mode), moved so la = A.
 // A: the 自你离开以后 verse (its first and last phrases); B: the 还记得你答应过我 chorus and its ending.
@@ -234,7 +239,8 @@ function section(mel, chords){
   for (const [n, len] of mel){ if (n) ev[s] = { m: midi(n), len }; s += len; }
   return { ev, steps: s, chords: chords.map(c => c.split(' ').map(parseChord)) };
 }
-const song = (id, name, ru, year, d, record = 'russian') => ({ id, name, ru, year, record, sec: { A: section(...d.A), B: section(...d.B) } });
+// through: the tune keeps playing in the form's groove-only breather, for melodies that shouldn't break
+const song = (id, name, ru, year, d, record = 'russian') => ({ id, name, ru, year, record, through: !!d.through, sec: { A: section(...d.A), B: section(...d.B) } });
 const SONGS = [
   song('korobeiniki', 'Korobeiniki', 'Коробейники', 1861, { A: [A_MEL, A_CH], B: [B_MEL, B_CH] }),
   song('kalinka', 'Kalinka', 'Калинка', 1860, KALINKA),
@@ -776,7 +782,8 @@ function createEngine(ctx){
   function stopAll(sec = 1){ for (const tr of tracks) fadeOut(tr, sec); current = null; }
 
   function playStep(tr){
-    const s = tr.step % FORM_STEPS, form = FORM[Math.floor(s / SEC_STEPS)], sec = tr.song.sec[form.s];
+    const s = tr.step % FORM_STEPS, f0 = FORM[Math.floor(s / SEC_STEPS)], sec = tr.song.sec[f0.s];
+    const form = tr.song.through && !f0.mel ? { ...f0, mel:1 } : f0;
     const ss = s % SEC_STEPS, bar = ss >> 4, sb = ss & 15, sd = stepDur(tr);
     // a bar holds one chord, or two that change at the half bar
     const cb = sec.chords[bar], split = cb.length > 1, ch = cb[split && sb >= 8 ? 1 : 0];

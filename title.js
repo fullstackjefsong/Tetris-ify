@@ -376,6 +376,50 @@ function buildReels(){
   if (a.onRecord) a.onRecord(() => { restock(); });
 }
 /* ---------- record crate: pick which record the jukebox plays from ---------- */
+// cover art for each record's jacket (100×100 SVG); grain + ring wear make it read as printed card
+const onion = (cx, y, w, h) => `M${cx - w * .3} ${y + h}C${cx - w * .78} ${y + h * .68} ${cx - w * .3} ${y + h * .3} ${cx} ${y}C${cx + w * .3} ${y + h * .3} ${cx + w * .78} ${y + h * .68} ${cx + w * .3} ${y + h}Z`;
+const jacketFx = id => `<filter id="${id}g"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/>` +
+  `<feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .7 0 0 0 -.28"/></filter>`;
+const jacketWear = (id, ink) => `<circle cx="50" cy="50" r="43" fill="none" stroke="${ink}" stroke-width="6" opacity=".07"/>` +
+  `<rect width="100" height="100" filter="url(#${id}g)"/>`;
+const COVERS = {
+  russian: () => {
+    const domes = [[29, 55, 11], [40, 49, 9], [60, 49, 9], [71, 55, 11]].map(([x, y, w]) =>
+      `<rect x="${x - w * .3}" y="${y + 11}" width="${w * .6}" height="${70 - y - 11}"/><path d="${onion(x, y, w, 11)}"/>` +
+      `<path d="M${x} ${y - 4}V${y}M${x - 1.6} ${y - 2.6}H${x + 1.6}" stroke="#e8c46a" stroke-width=".7"/>`).join('');
+    return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><defs>
+      <radialGradient id="rcR" cx=".5" cy=".38" r=".75"><stop offset="0" stop-color="#d42a38"/><stop offset="1" stop-color="#4e050e"/></radialGradient>
+      <linearGradient id="rcG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6dd92"/><stop offset="1" stop-color="#b8892f"/></linearGradient>${jacketFx('rc')}</defs>
+      <rect width="100" height="100" fill="url(#rcR)"/>
+      <rect x="5" y="5" width="90" height="90" fill="none" stroke="#e8c46a" stroke-width="1.3"/>
+      <rect x="7.6" y="7.6" width="84.8" height="84.8" fill="none" stroke="#e8c46a" stroke-width=".45"/>
+      <g font-family="Georgia,'Times New Roman',serif" fill="#f6e2a6" text-anchor="middle">
+        <text x="50" y="17.5" font-size="7" letter-spacing=".6">РУССКИЕ</text>
+        <text x="50" y="25.5" font-size="7" letter-spacing=".6">НАРОДНЫЕ</text>
+        <text x="50" y="36" font-size="10.5" font-weight="700" letter-spacing="1.2">ПЕСНИ</text></g>
+      <g fill="url(#rcG)">${domes}<path d="M46 70V54L50 41L54 54V70Z"/><rect x="18" y="70" width="64" height="15"/>
+        <path d="M50 37.5V41M48.4 38.8H51.6" stroke="#e8c46a" stroke-width=".7"/></g>
+      <g fill="#7a0b16">${[24, 33, 42, 54, 63, 72].map(x => `<path d="M${x} 85V78a2 2 0 0 1 4 0V85Z"/>`).join('')}</g>
+      <text x="50" y="92" font-family="Georgia,serif" font-size="4.2" fill="#e8c46a" text-anchor="middle" letter-spacing="1.4">МЕЛОДИЯ</text>
+      ${jacketWear('rc', '#fff')}</svg>`;
+  },
+  chinese: () => `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><defs>
+      <linearGradient id="ccP" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4ead3"/><stop offset="1" stop-color="#dccaa3"/></linearGradient>
+      <linearGradient id="ccF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6f7a78"/><stop offset="1" stop-color="#6f7a78" stop-opacity="0"/></linearGradient>
+      <linearGradient id="ccN" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f2726"/><stop offset=".8" stop-color="#1f2726" stop-opacity=".15"/></linearGradient>${jacketFx('cc')}</defs>
+      <rect width="100" height="100" fill="url(#ccP)"/>
+      <circle cx="31" cy="31" r="11" fill="#c0392b" opacity=".92"/>
+      <path d="M0 66C9 55 16 47 25 53C32 57 38 38 50 43C60 47 66 59 76 54C84 50 92 56 100 52V100H0Z" fill="url(#ccF)" opacity=".75"/>
+      <path d="M0 80C8 70 15 63 24 70C31 76 40 58 52 66C62 72 70 64 80 71C88 76 94 72 100 75V100H0Z" fill="url(#ccN)"/>
+      <g stroke="#2a3231" stroke-width=".5" opacity=".45"><path d="M10 88H30M38 91H62M68 87H86"/></g>
+      <path d="M44 85L55 85L53 87.5H46Z" fill="#1f2726"/><path d="M49.5 85V79" stroke="#1f2726" stroke-width=".5"/>
+      <g font-family="'STKaiti','KaiTi','Kaiti SC','Kaiti TC',serif" font-size="11.5" fill="#1a1a1a" text-anchor="middle">
+        <text x="85" y="19">中</text><text x="85" y="32">国</text><text x="85" y="45">旋</text><text x="85" y="58">律</text></g>
+      <rect x="79.5" y="63" width="11" height="11" rx="1" fill="#b3261e"/>
+      <text x="85" y="71.3" font-family="'STKaiti','KaiTi',serif" font-size="7.5" fill="#f4ead3" text-anchor="middle">曲</text>
+      <text x="8" y="12" font-family="Georgia,serif" font-size="4.2" fill="#5b4a34" letter-spacing="1">CHINESE MELODIES</text>
+      ${jacketWear('cc', '#5b4a34')}</svg>`
+};
 function buildCrate(){
   const a = A(), crate = $('tCrate'); if (!crate || !a.records) return;
   crate.textContent = '';
@@ -383,7 +427,8 @@ function buildCrate(){
     const b = document.createElement('button');
     b.type = 'button'; b.className = 't-sleeve'; b.dataset.record = rec.id; b.setAttribute('role', 'radio');
     b.style.setProperty('--c1', rec.colors[0]); b.style.setProperty('--c2', rec.colors[1]);
-    b.innerHTML = '<i class="t-sl-disc" aria-hidden="true"></i><i class="t-sl-art" aria-hidden="true"></i><span></span>';
+    const art = COVERS[rec.id] ? COVERS[rec.id]() : '';
+    b.innerHTML = '<i class="t-sl-disc" aria-hidden="true"><i class="t-sl-vinyl"></i></i><i class="t-sl-art" aria-hidden="true">' + art + '</i><span></span>';
     b.addEventListener('click', e => { e.stopPropagation(); pickRecord(rec.id); });
     crate.appendChild(b);
   }

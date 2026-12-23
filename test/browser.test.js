@@ -176,7 +176,7 @@ const inkOf = (page, sel) => page.evaluate(sel => {
     song: document.querySelector('#tSongReel .t-item[data-id="volga"] b').textContent,
     songOpt: [...document.querySelectorAll('#songSelect option')].map(o => o.textContent).join('|'),
     lvl: [...document.querySelectorAll('#levelTrackBehavior option')].map(o => o.textContent).join('|'),
-    crate: [...document.querySelectorAll('#tCrate .t-sleeve')].map(b => b.textContent).join('|'),
+    crate: [...document.querySelectorAll('#tCrate .t-sleeve')].map(b => b.lastChild.textContent).join('|'),
     recOpt: [...document.querySelectorAll('#recordSelect option')].map(o => o.textContent).join('|'),
     sound: document.getElementById('btnSound').textContent, hold: document.querySelector('#holdCard h2').textContent
   }));

@@ -66,10 +66,9 @@ html.soviet .t-juke-btn{border-radius:3px;color:#1a1208;background:#e8dcbc;borde
 html.soviet .t-juke-btn:hover,html.soviet .t-juke-btn:focus-visible{background:#f4ead0}
 html.soviet .t-juke-btn[aria-pressed="true"]{color:#fff1cf;background:#c8102e;border-bottom-color:#7a0a1a}
 html.soviet .t-now{color:#3a2e18;font-weight:700}
-html.soviet .t-sleeve{border-radius:3px;color:#3a2e18;background:#e8dcbc;border:0;border-bottom:3px solid #8c7f63;font-weight:900;text-transform:uppercase}
-html.soviet .t-sl-art{border-radius:3px 0 0 3px;background:linear-gradient(180deg, transparent 55%, #c8102e 55%)}
-html.soviet .t-sleeve.on{color:#fff1cf;background:#c8102e;border-bottom-color:#7a0a1a;box-shadow:none}
-html.soviet .t-sleeve.on .t-sl-art{background:linear-gradient(180deg, transparent 55%, #f2c14e 55%)}
+html.soviet .t-sleeve span{color:#3a2e18;font-weight:900;text-transform:uppercase}
+html.soviet .t-sleeve.on span,html.soviet .t-sleeve:hover span{color:#a3000f}
+html.soviet .t-sleeve.on .t-sl-art{box-shadow:0 0 0 1px rgba(0,0,0,.55), 2px 4px 10px rgba(0,0,0,.55), 0 0 0 2px #c8102e}
 html.soviet .t-link{color:#1a1208;background:#e8dcbc;border:0;border-bottom:3px solid #8c7f63;border-radius:3px;font-weight:800}
 html.soviet .t-link:hover,html.soviet .t-link:focus-visible,html.soviet .t-link[aria-expanded="true"]{background:#f4ead0;color:#a3000f}
 html.soviet .t-seg{border-color:#8c7f63}
@@ -188,25 +187,40 @@ html.soviet .t-foot kbd{background:#d8cba8;color:#1a1208;border:0;border-bottom:
 .t-spool.r{left:auto;right:0}
 
 .t-deck{display:flex;flex-direction:column;align-items:center;gap:calc(8px * var(--tz));min-width:calc(200px * var(--tz))}
-.t-crate{display:flex;gap:calc(8px * var(--tz));padding-top:calc(10px * var(--tz))}
-.t-sleeve{--c1:#c8102e;--c2:#f2c14e;position:relative;cursor:pointer;font:inherit;width:calc(96px * var(--tz));height:calc(40px * var(--tz));
-  border:1px solid rgba(255,255,255,.16);border-radius:calc(6px * var(--tz));padding:0 calc(6px * var(--tz)) 0 calc(34px * var(--tz));
-  background:linear-gradient(160deg, rgba(255,255,255,.07), rgba(255,255,255,.02));color:rgba(232,236,248,.6);
-  display:flex;align-items:center;text-align:left;font-size:calc(10px * var(--tz));font-weight:700;line-height:1.1;
-  transition:color .2s, border-color .2s, box-shadow .2s, transform .15s}
-.t-sleeve:hover{color:#fff;transform:translateY(-1px)}
-.t-sleeve:focus-visible{outline:2px solid #6ee7ff;outline-offset:2px}
-.t-sleeve span{overflow:hidden;text-overflow:ellipsis}
-/* the record peeks out of its sleeve; the loaded one slides up and spins */
-.t-sl-disc{position:absolute;left:calc(5px * var(--tz));top:calc(6px * var(--tz));width:calc(26px * var(--tz));height:calc(26px * var(--tz));border-radius:50%;
-  background:radial-gradient(circle, #111 0 8%, var(--c1) 9% 26%, var(--c2) 27% 33%, transparent 34%),
-    repeating-radial-gradient(circle, #15151c 0 1.3px, #262630 1.3px 2.6px);
-  box-shadow:0 0 0 1px rgba(255,255,255,.12);transition:transform .45s cubic-bezier(.3,1.5,.5,1), box-shadow .3s}
-.t-sl-art{position:absolute;left:0;top:0;bottom:0;width:calc(34px * var(--tz));border-radius:calc(6px * var(--tz)) 0 0 calc(6px * var(--tz));
-  background:linear-gradient(180deg, transparent 55%, color-mix(in srgb, var(--c1) 70%, #000) 55%);pointer-events:none}
-.t-sleeve.on{color:#fff;border-color:color-mix(in srgb, var(--c2) 70%, transparent);
-  box-shadow:0 0 18px color-mix(in srgb, var(--c1) 45%, transparent), inset 0 0 12px color-mix(in srgb, var(--c2) 18%, transparent)}
-.t-sleeve.on .t-sl-disc{transform:translateY(calc(-12px * var(--tz))) rotate(200deg);box-shadow:0 0 12px var(--c2)}
+.t-crate{display:flex;gap:calc(14px * var(--tz));padding-top:calc(8px * var(--tz))}
+/* each record is an LP jacket with its vinyl peeking out; the loaded one slides out and spins at 33⅓ */
+.t-sleeve{--c1:#c8102e;--c2:#f2c14e;position:relative;display:block;cursor:pointer;font:inherit;padding:0;border:0;background:none;
+  width:calc(92px * var(--tz));height:calc(78px * var(--tz));color:rgba(232,236,248,.6);text-align:left}
+.t-sleeve:focus-visible{outline:2px solid #6ee7ff;outline-offset:3px;border-radius:3px}
+.t-sleeve span{position:absolute;left:0;right:0;bottom:0;font-size:calc(9.5px * var(--tz));font-weight:700;line-height:1.3;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .2s}
+.t-sl-art{position:absolute;left:0;top:0;z-index:2;width:calc(62px * var(--tz));height:calc(62px * var(--tz));border-radius:2px;overflow:hidden;
+  box-shadow:0 0 0 1px rgba(0,0,0,.55), 2px 4px 10px rgba(0,0,0,.55);transition:transform .2s, box-shadow .3s;pointer-events:none}
+.t-sl-art svg{display:block;width:100%;height:100%}
+.t-sl-art::after{content:'';position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(125deg, rgba(255,255,255,.2), rgba(255,255,255,0) 32%, rgba(255,255,255,0) 72%, rgba(0,0,0,.22)),
+    linear-gradient(90deg, rgba(0,0,0,0) 94%, rgba(0,0,0,.25))}
+.t-sl-disc{position:absolute;left:calc(4px * var(--tz));top:calc(3px * var(--tz));z-index:1;width:calc(56px * var(--tz));height:calc(56px * var(--tz));
+  border-radius:50%;transform:translateX(calc(13px * var(--tz)));box-shadow:2px 3px 8px rgba(0,0,0,.6);
+  transition:transform .55s cubic-bezier(.3,1.25,.5,1);pointer-events:none}
+.t-sl-vinyl{position:absolute;inset:0;border-radius:50%;
+  background:radial-gradient(circle, #050506 0 3.2%, var(--c2) 3.8% 5.6%, var(--c1) 6.2% 27%, var(--c2) 27.6% 28.8%, var(--c1) 29.4% 31%,
+      #0b0b0d 31.6% 34.5%, rgba(0,0,0,0) 35%),
+    repeating-radial-gradient(circle, #0c0c0f 0 .6px, #1b1b21 .6px 1.25px);
+  box-shadow:inset 0 0 0 1px #2c2c34, inset 0 0 0 2.5px #0a0a0c}
+/* light catches the grooves in two fixed wedges, so the shine stays put while the disc turns */
+.t-sl-disc::after{content:'';position:absolute;inset:0;border-radius:50%;pointer-events:none;
+  background:conic-gradient(from 20deg, rgba(255,255,255,0) 0 6%, rgba(255,255,255,.2) 12%, rgba(255,255,255,0) 19% 50%,
+    rgba(255,255,255,.14) 62%, rgba(255,255,255,0) 69%);
+  -webkit-mask:radial-gradient(circle, transparent 34%, #000 35.5%);mask:radial-gradient(circle, transparent 34%, #000 35.5%)}
+.t-sleeve:hover .t-sl-art{transform:translateY(-2px)}
+.t-sleeve:hover .t-sl-disc{transform:translateX(calc(18px * var(--tz)))}
+.t-sleeve.on .t-sl-disc{transform:translateX(calc(32px * var(--tz)))}
+.t-sleeve.on .t-sl-vinyl{animation:t-lp-spin 1.8s linear infinite}
+.t-sleeve.on .t-sl-art{box-shadow:0 0 0 1px rgba(0,0,0,.55), 2px 4px 10px rgba(0,0,0,.55), 0 0 16px color-mix(in srgb, var(--c1) 55%, transparent)}
+.t-sleeve.on span,.t-sleeve:hover span{color:#fff}
+@keyframes t-lp-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){ .t-sleeve.on .t-sl-vinyl{animation:none} }
 .t-vlabel i{font-style:normal;font-size:calc(5.5px * var(--tz));font-weight:800;letter-spacing:.06em;opacity:.7;max-width:92%;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-transform:uppercase}
 .t-turntable{position:relative;width:calc(150px * var(--tz));height:calc(150px * var(--tz));border-radius:calc(14px * var(--tz));
