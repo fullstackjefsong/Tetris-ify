@@ -1,8 +1,8 @@
 /* Tetris-ify audio — everything is synthesized at runtime with the Web Audio API.
-   No samples, no network. The songs are public-domain Russian classics (Korobeiniki,
-   Kalinka, Dark Eyes, Volga Boatmen, Troika); any song plays in any remix style, and
-   every level can Tetris-ify the tune into a new style. Sound effects are tuned to
-   the chord that is playing, so your moves land in key with the music. */
+   No samples, no network. Songs come on records: Russian Folk Songs (public-domain
+   classics such as Korobeiniki and Katyusha) and Chinese Melodies; any song plays in any
+   remix style, and every level can Tetris-ify the tune into a new style. Sound effects
+   are tuned to the chord that is playing, so your moves land in key with the music. */
 (() => {
 'use strict';
 
@@ -142,6 +142,80 @@ const KATYUSHA = {
   B: [[...KAT_P2, ...KAT_P2], [...KAT_P2_CH, ...KAT_P2_CH]]
 };
 
+/* The Chinese Melodies record (melody rights held by SONG Labs). The pentatonic tunes are
+   moved so their la (羽) or sol (徵) sits on the A-minor / C-major palette every remix uses. */
+// 康定情歌, from the zh.wikipedia score (2/4 in F, la on D), up a fifth so la = A
+const KD_1 = [['E5',2],['G5',2],['A5',2],['A5',1],['G5',1],['A5',3],['E5',1],['D5',4],
+              ['E5',2],['G5',2],['A5',2],['A5',1],['G5',1],['A5',2],['E5',6]];
+const KD_2 = [['E5',2],['G5',2],['A5',2],['A5',1],['G5',1],['A5',2],['E5',2],['D5',4],
+              ['G5',2],['E5',2],['D5',1],['E5',1],['D5',1],['C5',1],['D5',2],['A4',6]];
+const KD_MOON = [['A4',2],['D5',6],['G5',2],['E5',6],['D5',1],['C5',1],['A4',6]];   // 月亮弯弯
+const KD_CITY = [['G5',2],['E5',2],['D5',1],['E5',1],['D5',1],['C5',1],['D5',2]];   // 康定溜溜的城哟
+const KANGDING = {
+  A: [[...KD_1, ...KD_2, ...KD_MOON, ...KD_CITY, ['A4',14], ...KD_CITY, ['A4',6]],
+      ['Am G','Am','Am G','C Am','Dm C','Am C','Am','C Am']],
+  B: [[...KD_2, ...KD_MOON, ...KD_CITY, ['A4',6], ...KD_MOON, ...KD_CITY, ['A4',22]],
+      ['Am G','C Am','Dm C','Am C','Am Dm','C Am','C Am','Am']]
+};
+// 梁祝 love theme (sol mode, 1 = C): the violin's opening period, then its descending answer
+const LZ_1 = [['E4',8],['G4',6],['A4',2]];
+const LZ_2 = [['C5',3],['D5',1],['A4',2],['C5',2],['G4',8]];
+const LZ_3 = [['G5',3],['C5',1],['A4',1],['G4',1],['E4',1],['G4',1],['D4',8]];
+const LZ_4 = [['D4',3],['E4',1],['B3',2],['A3',2],['G3',2],['A3',2],['C4',2],['D4',2]];
+const LZ_5 = [['E4',2],['C4',2],['A3',1],['G3',1],['A3',1],['C4',1],['G3',8]];
+const BUTTERFLY = {
+  A: [[...LZ_1, ...LZ_2, ...LZ_3, ...LZ_4, ...LZ_5, ...LZ_1, ...LZ_2, ['A4',2],['G4',2],['E4',2],['D4',2],['C4',8]],
+      ['C Am','F C','C G','G Am','Am C','C Am','F C','G C']],
+  B: [[...LZ_3, ...LZ_4, ...LZ_5, ...LZ_1, ...LZ_2, ...LZ_3, ...LZ_4, ...LZ_5],
+      ['C G','G Am','Am C','C Am','F C','C G','G Am','Am C']]
+};
+// 西海情歌 (Dao Lang, 2006), la mode: verse, then the 还记得你答应过我 chorus
+const XIHAI = {
+  A: [[
+    [null,2],['A3',2],['C4',2],['D4',2],['E4',6],['D4',2],
+    ['E4',12],[null,4],
+    [null,2],['E4',2],['D4',2],['C4',2],['A3',2],['C4',2],['D4',2],['E4',2],
+    ['D4',12],[null,4],
+    [null,2],['A3',2],['C4',2],['D4',2],['E4',2],['G4',2],['E4',2],['G4',2],
+    ['A4',4],['G4',2],['E4',2],['D4',8],
+    [null,2],['D4',2],['E4',2],['D4',2],['C4',4],['A3',2],['C4',2],
+    ['A3',12],[null,4]
+  ], ['Am','C','Am','G','Am','Am G','Dm','Am']],
+  B: [[
+    [null,2],['E4',2],['G4',2],['A4',2],['A4',4],['G4',2],['A4',2],
+    ['C5',4],['A4',2],['G4',2],['E4',8],
+    [null,2],['G4',2],['A4',2],['G4',2],['E4',2],['D4',2],['E4',2],['G4',2],
+    ['A4',12],[null,4],
+    [null,2],['A4',2],['C5',2],['D5',2],['E5',4],['D5',2],['C5',2],
+    ['D5',4],['C5',2],['A4',2],['G4',8],
+    [null,2],['E4',2],['G4',2],['A4',2],['G4',2],['E4',2],['D4',2],['C4',2],
+    ['A3',12],[null,4]
+  ], ['Am','F C','C G','Am','Dm Am','F G','C G','Am']]
+};
+// 风中的承诺 (Li Yijun; music Koji Makaino), minor: 昨夜的雨 verse, then the 曾经在雨中 chorus
+const FENG = {
+  A: [[
+    [null,4],['A4',2],['A4',2],['G4',2],['E4',2],['G4',4],
+    ['E4',2],['D4',2],['E4',2],['G4',2],['A4',2],['G4',1],['E4',1],['D4',4],
+    [null,4],['A4',2],['A4',2],['G4',2],['E4',2],['C5',4],
+    ['B4',2],['A4',2],['G4',2],['A4',2],['B4',2],['A4',1],['G4',1],['A4',4],
+    [null,4],['C5',2],['C5',2],['B4',2],['A4',2],['B4',4],
+    ['C5',2],['D5',2],['E5',2],['D5',2],['C5',2],['B4',1],['A4',1],['G4',4],
+    [null,4],['A4',2],['A4',2],['G4',2],['E4',2],['G4',4],
+    ['C5',2],['B4',2],['A4',2],['G4',2],['E4',2],['G4',1],['B4',1],['A4',4]
+  ], ['Am C','C G','Am F','E Am','Am E','F G','Am C','Dm E']],
+  B: [[
+    [null,2],['E5',2],['E5',2],['D5',2],['C5',2],['D5',2],['E5',2],['G5',2],
+    ['E5',12],[null,4],
+    [null,2],['C5',2],['D5',2],['E5',2],['D5',2],['C5',2],['B4',2],['A4',2],
+    ['A4',12],[null,4],
+    [null,2],['E5',2],['E5',2],['D5',2],['C5',2],['D5',2],['E5',2],['A5',2],
+    ['G5',12],[null,4],
+    [null,2],['E5',2],['D5',2],['C5',4],['B4',2],['G4',2],['B4',2],
+    ['A4',12],[null,4]
+  ], ['C G','Am','F G','Am','C Am','G','Am G','Am']]
+};
+
 const CHORDS = {
   Am:{ root:9, tri:[0,3,7], ext:[0,3,7,10,14] },
   E: { root:4, tri:[0,4,7], ext:[0,4,7,10] },
@@ -157,15 +231,24 @@ function section(mel, chords){
   for (const [n, len] of mel){ if (n) ev[s] = { m: midi(n), len }; s += len; }
   return { ev, steps: s, chords: chords.map(c => c.split(' ').map(parseChord)) };
 }
-const song = (id, name, ru, year, d) => ({ id, name, ru, year, sec: { A: section(...d.A), B: section(...d.B) } });
+const song = (id, name, ru, year, d, record = 'russian') => ({ id, name, ru, year, record, sec: { A: section(...d.A), B: section(...d.B) } });
 const SONGS = [
   song('korobeiniki', 'Korobeiniki', 'Коробейники', 1861, { A: [A_MEL, A_CH], B: [B_MEL, B_CH] }),
   song('kalinka', 'Kalinka', 'Калинка', 1860, KALINKA),
   song('darkeyes', 'Dark Eyes', 'Очи чёрные', 1884, DARK_EYES),
   song('volga', 'Volga Boatmen', 'Эй, ухнем!', 1866, VOLGA),
   song('troika', 'Troika', 'Вот мчится тройка', 1901, TROIKA),
-  song('katyusha', 'Katyusha', 'Катюша', 1938, KATYUSHA)
+  song('katyusha', 'Katyusha', 'Катюша', 1938, KATYUSHA),
+  song('fengzhong', 'Promise in the Wind', '风中的承诺', 1990, FENG, 'chinese'),
+  song('xihai', 'Love Song of the West Sea', '西海情歌', 2006, XIHAI, 'chinese'),
+  song('butterfly', 'Butterfly Lovers', '梁祝', 1959, BUTTERFLY, 'chinese'),
+  song('kangding', 'Kangding Love Song', '康定情歌', 1946, KANGDING, 'chinese')
 ];
+// a record is a set of songs the jukebox, the song picker and Shuffle draw from
+const RECORDS = [
+  { id: 'russian', name: 'Russian Folk Songs', ru: 'Русские народные песни', colors: ['#c8102e', '#f2c14e'] },
+  { id: 'chinese', name: 'Chinese Melodies', ru: '中国旋律', colors: ['#e11d48', '#fbbf24'] }
+].map(r => ({ ...r, songs: SONGS.filter(s => s.record === r.id) }));
 // mel: melody plays, harm: add a harmony line, e: energy (1 = light, 2 = full groove)
 const FORM = [
   { s:'A', mel:1, harm:0, e:1 },
@@ -883,6 +966,7 @@ const st = {
   sfxVol: +LS.get('tetrisify-sfx-vol', 80),
   source: LS.get('tetrisify-source', 'chain'),          // 'chain' | style id | 'off'
   song: LS.get('tetrisify-song', 'shuffle'),             // 'shuffle' | song id
+  record: LS.get('tetrisify-record', 'russian'),        // which record the songs come from
   levelMode: LS.get('tetrisify-level-mode', 'every'),   // every: new track each level | off: stay on this track
   musicOn: LS.get('tetrisify-music-on', '1') !== '0',
   muted: LS.get('tetris-sound', '1') === '0',
@@ -892,12 +976,16 @@ const st = {
 if (st.source !== 'chain' && st.source !== 'off' && !STYLES.some(s => s.id === st.source)) st.source = 'chain';
 // older versions: "Song mix" (1.6.0) and the "shuffle songs" level-up mode (1.6.1) are now the Shuffle song choice
 if (st.song === 'mix' || st.levelMode === 'shuffle'){ st.song = 'shuffle'; st.levelMode = 'every'; LS.set('tetrisify-song', 'shuffle'); LS.set('tetrisify-level-mode', 'every'); }
-if (st.song !== 'shuffle' && !SONGS.some(s => s.id === st.song)) st.song = 'shuffle';
+if (!RECORDS.some(r => r.id === st.record)) st.record = 'russian';
+const record = () => RECORDS.find(r => r.id === st.record);
+const recSongs = () => record().songs;
+if (st.song !== 'shuffle' && !recSongs().some(s => s.id === st.song)) st.song = 'shuffle';
 // 1.7.0 introduces Shuffle as the default: switch to it once, then respect whatever the player picks
 if (LS.get('tetrisify-shuffle-default', '') !== '1'){ st.song = 'shuffle'; LS.set('tetrisify-song', 'shuffle'); LS.set('tetrisify-shuffle-default', '1'); }
 if (!['every', 'off'].includes(st.levelMode)) st.levelMode = 'every';
 const volCurve = v => Math.pow(Math.max(0, Math.min(100, v)) / 100, 1.6);
 let ctx = null, eng = null, overTimer = null;
+const recordSubs = [];
 
 function ensure(){
   if (eng) return true;
@@ -931,8 +1019,8 @@ function perm(n, first){
   return first == null ? rest : [first, ...rest];
 }
 function reshuffle(startWith){   // startWith keeps a playing song going when Shuffle is picked mid-run
-  const i = startWith ? SONGS.indexOf(startWith) : -1;
-  st.songOrder = perm(SONGS.length, i >= 0 ? i : null);
+  const songs = recSongs(), i = startWith ? songs.indexOf(startWith) : -1;
+  st.songOrder = perm(songs.length, i >= 0 ? i : null);
   st.songOffset = -baseIndex();
 }
 reshuffle();
@@ -952,10 +1040,11 @@ function wantedStyle(){
   if ((st.phase === 'menu' || st.phase === 'over') && !st.preview) return MENU_STYLE;
   return selectedStyle();
 }
-// at the title screen Shuffle plays Korobeiniki, the Tetris theme
-function chosenSong(){ return SONGS.find(s => s.id === st.song) || SONGS.find(s => s.id === 'korobeiniki') || SONGS[0]; }
+// at the title screen Shuffle plays the record's first song (Korobeiniki, the Tetris theme, on the Russian record)
+function chosenSong(){ const songs = recSongs(); return songs.find(s => s.id === st.song) || songs[0]; }
 function selectedSong(){
-  if (shuffling()) return SONGS[st.songOrder[mod(baseIndex() + st.songOffset, SONGS.length)]];
+  const songs = recSongs();
+  if (shuffling()) return songs[st.songOrder[mod(baseIndex() + st.songOffset, songs.length)]];
   return chosenSong();
 }
 function wantedSong(){
@@ -976,7 +1065,9 @@ function sync(o = {}){
 
 const API = {
   styles: STYLES,
-  songs: SONGS,
+  get songs(){ return recSongs(); },   // the loaded record's songs
+  allSongs: SONGS,
+  records: RECORDS,
   unlock,
   sfx(kind, info){
     if (st.muted || !ensure()) return;
@@ -1001,20 +1092,31 @@ const API = {
     st.hoverSong = s; unlock(); sync();
   },
   setSong(id){
-    if (id !== 'shuffle' && !SONGS.some(s => s.id === id)) return;
+    if (id !== 'shuffle' && !recSongs().some(s => s.id === id)) return;
     const cur = eng && eng.current();
     st.song = id;
     if (id === 'shuffle') reshuffle(st.phase === 'playing' || st.phase === 'paused' ? cur && cur.song : null);
     LS.set('tetrisify-song', id);
     unlock(); sync();
   },
+  // load another record: its songs replace the old ones everywhere, starting on Shuffle
+  setRecord(id){
+    if (id === st.record || !RECORDS.some(r => r.id === id)) return;
+    st.record = id; st.song = 'shuffle'; st.hoverSong = null;
+    LS.set('tetrisify-record', id); LS.set('tetrisify-song', 'shuffle');
+    reshuffle();
+    if (ui) fillSelect();
+    for (const f of recordSubs) f(id);
+    unlock(); sync();
+  },
+  onRecord(f){ recordSubs.push(f); },
   // what changes at each level-up: every (the next song when shuffling, else the next remix style) | off (stay on this track)
   setLevelMode(m){
     if (!['every', 'off'].includes(m)) return;
     const keep = selectedStyle(), keepSong = shuffling() ? selectedSong() : null;
     st.levelMode = m; LS.set('tetrisify-level-mode', m);
     // switching modes mid-run keeps the current song and style playing
-    if (keepSong) st.songOffset = mod(st.songOrder.indexOf(SONGS.indexOf(keepSong)) - baseIndex(), SONGS.length);
+    if (keepSong) st.songOffset = mod(st.songOrder.indexOf(recSongs().indexOf(keepSong)) - baseIndex(), recSongs().length);
     if (st.source === 'chain' && keep) st.offset = mod(stylePos(STYLES.indexOf(keep)) - baseIndex(), STYLES.length);
     sync();
   },
@@ -1070,7 +1172,7 @@ const API = {
   state(){
     const cur = eng && eng.current();
     return { ctx: ctx && ctx.state, style: cur ? cur.style.id : null, song: cur ? cur.song.id : null, phase: st.phase,
-             level: st.level, source: st.source, songSel: st.song, levelMode: st.levelMode, musicOn: st.musicOn, muted: st.muted };
+             level: st.level, source: st.source, songSel: st.song, record: st.record, levelMode: st.levelMode, musicOn: st.musicOn, muted: st.muted };
   },
   // test hook: render audio offline and return loudness stats
   async renderOffline(what, seconds = 10, opts = {}){
@@ -1133,12 +1235,14 @@ const I18N = window.TetrisifyI18n;
 const tr = (k, v, en) => I18N ? I18N.t(k, v) : en;
 const loc = s => I18N ? I18N.style(s) : s;
 const songName = s => I18N && I18N.song ? I18N.song(s) : s.name;
+const songSub = s => I18N && I18N.songSub ? I18N.songSub(s) : s.ru;
+const recName = r => I18N && I18N.record ? I18N.record(r) : r.name;
 let ui = null;
 function bindUI(){
   if (!$('musicCard')) return;
   ui = {
     art: $('musicArt'), track: $('musicTrack'), genre: $('musicGenre'), status: $('musicStatus'),
-    chain: $('remixChain'), play: $('musicPlay'), select: $('trackSelect'), song: $('songSelect'), level: $('levelTrackBehavior'),
+    chain: $('remixChain'), play: $('musicPlay'), select: $('trackSelect'), song: $('songSelect'), record: $('recordSelect'), level: $('levelTrackBehavior'),
     music: $('musicVolume'), sfx: $('sfxVolume'), eq: $('eq')
   };
   const sel = ui.select;
@@ -1167,6 +1271,7 @@ function bindUI(){
     sel.blur(); unlock(); sync();
   });
   if (ui.song) ui.song.addEventListener('change', () => { ui.song.blur(); API.setSong(ui.song.value); });
+  if (ui.record) ui.record.addEventListener('change', () => { ui.record.blur(); API.setRecord(ui.record.value); });
   ui.level.value = st.levelMode;
   ui.level.addEventListener('change', () => { ui.level.blur(); API.setLevelMode(ui.level.value); });
   const slider = (el, key, ls, preview) => {
@@ -1196,10 +1301,15 @@ function fillSelect(){
   g3.appendChild(new Option(tr('sel.off', null, 'Music off (effects only)'), 'off'));
   sel.append(g1, g2, g3);
   sel.value = st.source;
+  if (ui.record){
+    ui.record.textContent = '';
+    for (const r of RECORDS) ui.record.appendChild(new Option(recName(r), r.id));
+    ui.record.value = st.record;
+  }
   if (ui.song){
     ui.song.textContent = '';
     ui.song.appendChild(new Option(tr('song.shuffle', null, 'Shuffle — a new song each level'), 'shuffle'));
-    for (const s of SONGS) ui.song.appendChild(new Option(`${songName(s)} · ${s.ru}`, s.id));
+    for (const s of recSongs()) ui.song.appendChild(new Option(`${songName(s)} · ${songSub(s)}`, s.id));
     ui.song.value = st.song;
   }
   STYLES.forEach((s, i) => {
@@ -1236,6 +1346,7 @@ function render(){
   ui.play.setAttribute('aria-label', st.musicOn ? tr('music.turnOff', null, 'Turn music off') : tr('music.turnOn', null, 'Turn music on'));
   ui.select.value = st.source;
   if (ui.song) ui.song.value = st.song;
+  if (ui.record) ui.record.value = st.record;
   ui.level.value = st.levelMode;
   ui.level.disabled = st.source !== 'chain' && !shuffling();
   ui.eq.classList.toggle('live', playing && !st.muted);

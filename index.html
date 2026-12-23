@@ -493,7 +493,7 @@
       <div id="toast"></div>
       <div class="overlay show" id="overlay">
         <h1 id="ovTitle">TETRIS-IFY</h1>
-        <p id="ovText" data-i18n="ov.text">Stack the blocks. Remix the classic. Every level Tetris-ifies the old Russian tune into a new style.</p>
+        <p id="ovText" data-i18n="ov.text">Stack the blocks. Remix the classics. Every level Tetris-ifies a timeless melody into a new style.</p>
         <div class="score-line" id="ovScore" style="display:none"></div>
         <button class="btn" id="ovBtn" data-i18n="ov.play">Play</button>
         <button class="btn ghost" id="ovBtn2" style="display:none" data-i18n="ov.restart">Restart</button>
@@ -549,6 +549,8 @@
         <button class="music-control primary" id="musicPlay" type="button" aria-label="Turn music off">❚❚</button>
         <button class="music-control" id="musicNext" type="button" aria-label="Next remix" data-i18n-aria="remix.next">⏭</button>
       </div>
+      <label class="music-source-label" for="recordSelect" data-i18n="record">Record</label>
+      <select class="music-select" id="recordSelect" aria-label="Choose the record" data-i18n-aria="record.choose"></select>
       <label class="music-source-label" for="songSelect" data-i18n="song">Song</label>
       <select class="music-select" id="songSelect" aria-label="Choose the song" data-i18n-aria="song.choose"></select>
       <label class="music-source-label" for="trackSelect" data-i18n="remixStyle">Remix style</label>
@@ -589,8 +591,9 @@
         </div>
         <div class="t-deck">
           <div class="t-reel-head" data-i18n="juke.title">Jukebox</div>
+          <div class="t-crate" id="tCrate" role="radiogroup" aria-label="Record" data-i18n-aria="record"></div>
           <div class="t-turntable">
-            <div class="t-vinyl" id="tVinyl"><div class="t-vlabel"><em aria-hidden="true">МЕЛОДИЯ</em><b id="tVSong"></b><span id="tVStyle"></span></div></div>
+            <div class="t-vinyl" id="tVinyl"><div class="t-vlabel"><em aria-hidden="true">МЕЛОДИЯ</em><b id="tVSong"></b><span id="tVStyle"></span><i id="tVRec"></i></div></div>
             <div class="t-arm" aria-hidden="true"></div>
           </div>
           <button id="tJukeBtn" class="t-juke-btn" type="button" aria-pressed="false" aria-label="Preview this song and style" data-i18n-aria="juke.aria"><i>▶</i><span>Preview</span></button>

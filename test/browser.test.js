@@ -100,6 +100,34 @@ const inkOf = (page, sel) => page.evaluate(sel => {
   for (let i = 0; i < 2; i++) await page.keyboard.press('ArrowUp');
   await page.waitForTimeout(900);
   ok('spinning back to Shuffle saves it', await page.evaluate(() => localStorage.getItem('tetrisify-song')) === 'shuffle');
+  ok('Russian Folk Songs is the record loaded by default', await page.evaluate(() =>
+    window.TetrisifyAudio.state().record === 'russian' && document.querySelector('#tCrate .t-sleeve.on').dataset.record === 'russian' &&
+    document.getElementById('recordSelect').value === 'russian'));
+  await page.click('#tCrate [data-record="chinese"]');
+  await page.waitForTimeout(500);
+  ok('loading Chinese Melodies restocks the song reel with Shuffle + its 4 songs', await page.evaluate(() => {
+    const ids = [...document.querySelectorAll('#tSongReel .t-item')].map(b => b.dataset.id);
+    return ids.join() === 'shuffle,fengzhong,xihai,butterfly,kangding' && window.TetrisifyAudio.state().record === 'chinese' &&
+      localStorage.getItem('tetrisify-record') === 'chinese' && window.TetrisifyAudio.state().songSel === 'shuffle' &&
+      document.querySelector('#tSongReel .t-item.on').dataset.id === 'shuffle' &&
+      [...document.getElementById('songSelect').options].map(o => o.value).join() === 'shuffle,fengzhong,xihai,butterfly,kangding' &&
+      document.getElementById('tVRec').textContent === 'Chinese Melodies';
+  }));
+  await page.click('#tSongReel .t-item[data-id="butterfly"]', { force: true });
+  await page.waitForTimeout(900);
+  await page.click('#tJukeBtn');
+  await page.waitForTimeout(300);
+  ok('the jukebox plays a song from the loaded record', await page.evaluate(() =>
+    window.TetrisifyAudio.state().song === 'butterfly' && window.TetrisifyAudio.state().songSel === 'butterfly'));
+  await page.click('#tJukeBtn');
+  const recSwap = await page.evaluate(() => {
+    const A = window.TetrisifyAudio;
+    A.setSong('kalinka'); const foreign = A.state().songSel;   // not on this record: ignored
+    const sel = document.getElementById('recordSelect'); sel.value = 'russian'; sel.dispatchEvent(new Event('change'));
+    return { foreign, rec: A.state().record, song: A.state().songSel, reel: document.querySelectorAll('#tSongReel .t-item').length };
+  });
+  ok('songs off the loaded record are ignored, and the sidebar Record picker swaps the reel back',
+    recSwap.foreign === 'butterfly' && recSwap.rec === 'russian' && recSwap.song === 'shuffle' && recSwap.reel === 7, JSON.stringify(recSwap));
   await page.click('#tSettingsBtn');
   await page.click('[data-fx="subtle"]');
   ok('the effects setting is saved', await page.evaluate(() => localStorage.getItem('tetrisify-fx')) === 'subtle');
@@ -148,6 +176,8 @@ const inkOf = (page, sel) => page.evaluate(sel => {
     song: document.querySelector('#tSongReel .t-item[data-id="volga"] b').textContent,
     songOpt: [...document.querySelectorAll('#songSelect option')].map(o => o.textContent).join('|'),
     lvl: [...document.querySelectorAll('#levelTrackBehavior option')].map(o => o.textContent).join('|'),
+    crate: [...document.querySelectorAll('#tCrate .t-sleeve')].map(b => b.textContent).join('|'),
+    recOpt: [...document.querySelectorAll('#recordSelect option')].map(o => o.textContent).join('|'),
     sound: document.getElementById('btnSound').textContent, hold: document.querySelector('#holdCard h2').textContent
   }));
   ok('the title-screen toggle switches to Simplified Chinese and saves it',
@@ -159,6 +189,8 @@ const inkOf = (page, sel) => page.evaluate(sel => {
   ok('song names are translated on the title chips and in the sidebar list',
     zh.song === '伏尔加船夫曲' && zh.songOpt.includes('黑眼睛') && zh.songOpt.includes('三套车') && zh.songOpt.includes('喀秋莎') &&
     zh.lvl === '每关换曲|保持当前曲目' && zh.songOpt.startsWith('随机'), JSON.stringify(zh));
+  ok('record names are translated in the crate and the sidebar',
+    zh.crate === '俄罗斯民歌|中国旋律' && zh.recOpt === '俄罗斯民歌|中国旋律', JSON.stringify(zh));
   await page.click('#tSettings [data-lang="en"]');
   ok('the Settings language switch returns to English', await page.evaluate(() =>
     document.documentElement.lang === 'en' && localStorage.getItem('tetrisify-lang') === 'en' &&
@@ -329,11 +361,11 @@ const inkOf = (page, sel) => page.evaluate(sel => {
     JSON.stringify(before) + ' → ' + JSON.stringify(after));
   ok('the now-playing label updates', (await page.textContent('#musicTrack')).trim().length > 0);
 
-  const songData = await page.evaluate(() => window.TetrisifyAudio.songs.map(s => ({ id: s.id,
+  const songData = await page.evaluate(() => window.TetrisifyAudio.allSongs.map(s => ({ id: s.id,
     ok: ['A', 'B'].every(k => s.sec[k].steps === 128 && s.sec[k].chords.length === 8 &&
       s.sec[k].chords.every(c => c.length >= 1 && c.length <= 2 && c.every(x => x && x.root != null)) &&
       Object.keys(s.sec[k].ev).length > 8) })));
-  ok('every song has two 8-bar sections with chords for every bar', songData.length === 6 && songData.every(s => s.ok),
+  ok('every song has two 8-bar sections with chords for every bar', songData.length === 10 && songData.every(s => s.ok),
     JSON.stringify(songData));
   const mix = await page.evaluate(async () => {
     const A = window.TetrisifyAudio, sel = document.getElementById('levelTrackBehavior');
@@ -363,7 +395,7 @@ const inkOf = (page, sel) => page.evaluate(sel => {
     await page.textContent('#musicGenre'));
   const songLevels = await page.evaluate(async () => {
     const A = window.TetrisifyAudio, out = {};
-    for (const s of ['kalinka', 'darkeyes', 'volga', 'troika', 'katyusha'])
+    for (const s of ['kalinka', 'darkeyes', 'volga', 'troika', 'katyusha', 'fengzhong', 'xihai', 'butterfly', 'kangding'])
       for (const id of ['jazz', 'lofi', 'hyper']) out[`${s}/${id}`] = await A.renderOffline(id, 6, { song: s });
     return out;
   });

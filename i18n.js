@@ -16,6 +16,7 @@ const EN = {
   'music.turnOff': 'Turn music off', 'music.turnOn': 'Turn music on',
   'soundtrack': 'Soundtrack', 'soundtrack.choose': 'Choose the soundtrack',
   'song': 'Song', 'song.choose': 'Choose the song', 'song.oneTip': 'Play this song',
+  'record': 'Record', 'record.choose': 'Choose the record',
   'song.shuffle': 'Shuffle — a new song each level', 'song.shuffleChip': 'Shuffle', 'song.shuffleTip': 'A different song every level',
   'remixStyle': 'Remix style',
   'onLevelUp': 'On level-up',
@@ -28,7 +29,7 @@ const EN = {
   'st.fxOnly': 'Effects only', 'st.paused': 'Paused', 'st.title': 'Title theme',
   'st.chain': 'Level {level} · remix {i}/{n}', 'st.shuffle': 'Level {level} · shuffle', 'st.locked': 'Locked',
 
-  'ov.text': 'Stack the blocks. Remix the classics. Every level Tetris-ifies old Russian tunes into new styles.',
+  'ov.text': 'Stack the blocks. Remix the classics. Every level Tetris-ifies a timeless melody into a new style.',
   'ov.play': 'Play', 'ov.restart': 'Restart', 'ov.title': 'Title screen',
   'ov.paused': 'PAUSED', 'ov.take': 'Take your time.', 'ov.resume': 'Resume',
   'ov.over': 'GAME OVER', 'ov.newBest': 'A new personal best. Nicely done.',
@@ -66,6 +67,7 @@ const ZH = {
   'music.turnOff': '关闭音乐', 'music.turnOn': '打开音乐',
   'soundtrack': '配乐', 'soundtrack.choose': '选择配乐',
   'song': '歌曲', 'song.choose': '选择歌曲', 'song.oneTip': '播放这首歌',
+  'record': '唱片', 'record.choose': '选择唱片',
   'song.shuffle': '随机 — 每关换一首歌', 'song.shuffleChip': '随机播放', 'song.shuffleTip': '每关随机换一首歌',
   'remixStyle': '混音风格',
   'onLevelUp': '升级时',
@@ -78,7 +80,7 @@ const ZH = {
   'st.fxOnly': '仅音效', 'st.paused': '已暂停', 'st.title': '标题曲',
   'st.chain': '第 {level} 关 · 混音 {i}/{n}', 'st.shuffle': '第 {level} 关 · 随机', 'st.locked': '已锁定',
 
-  'ov.text': '堆叠方块，重混经典。每升一关，俄罗斯老歌就换一种新风格。',
+  'ov.text': '堆叠方块，重混经典。每升一关，经典旋律就换一种新风格。',
   'ov.play': '开始', 'ov.restart': '重新开始', 'ov.title': '标题画面',
   'ov.paused': '已暂停', 'ov.take': '慢慢来。', 'ov.resume': '继续',
   'ov.over': '游戏结束', 'ov.newBest': '刷新个人最高分，漂亮！',
@@ -117,8 +119,10 @@ const ZH_STYLES = {
 };
 
 const ZH_SONGS = {
-  korobeiniki: '货郎', kalinka: '卡林卡', darkeyes: '黑眼睛', volga: '伏尔加船夫曲',   troika: '三套车', katyusha: '喀秋莎'
+  korobeiniki: '货郎', kalinka: '卡林卡', darkeyes: '黑眼睛', volga: '伏尔加船夫曲',   troika: '三套车', katyusha: '喀秋莎',
+  fengzhong: '风中的承诺', xihai: '西海情歌', butterfly: '梁祝', kangding: '康定情歌'
 };
+const ZH_RECORDS = { russian: '俄罗斯民歌', chinese: '中国旋律' };
 
 const DICT = { en: EN, zh: ZH };
 const LS_KEY = 'tetrisify-lang';
@@ -140,6 +144,13 @@ function style(s){
 function song(s){
   return (lang === 'zh' && ZH_SONGS[s.id]) || s.name;
 }
+// the small print under a song: its original title, or the English one when that is already the headline
+function songSub(s){
+  return song(s) === s.ru ? s.name : s.ru;
+}
+function record(r){
+  return (lang === 'zh' && ZH_RECORDS[r.id]) || r.name;
+}
 function apply(){
   if (typeof document === 'undefined' || !document.querySelectorAll) return;
   if (document.documentElement) document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
@@ -156,6 +167,6 @@ function set(l){
   for (const fn of subs) try { fn(lang); } catch (e){ console.error(e); }
 }
 
-window.TetrisifyI18n = { get lang(){ return lang; }, t, style, song, set, apply, onChange(fn){ subs.push(fn); } };
+window.TetrisifyI18n = { get lang(){ return lang; }, t, style, song, songSub, record, set, apply, onChange(fn){ subs.push(fn); } };
 apply();
 })();

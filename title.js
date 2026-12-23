@@ -259,15 +259,21 @@ function setActive(i){
 }
 function makeReel(el, kind, items, commit){
   const win = el.querySelector('.t-reel-win'), drum = el.querySelector('.t-drum'), spools = el.querySelectorAll('.t-spool');
-  const N = items.length;
+  let N = 0;
   const r = { el, kind, items, pos: 0, target: 0, drag: null, shown: -1, committed: null, h: 0, acc: 0 };
-  items.forEach((it, i) => {
-    const b = document.createElement('div');
-    b.className = 't-item'; b.dataset.id = it.id; b.dataset.i = i; b.setAttribute('role', 'option');
-    b.style.setProperty('--c1', it.colors[0]); b.style.setProperty('--c2', it.colors[1]);
-    b.innerHTML = '<i class="t-disc"></i><b></b><span></span>';
-    drum.appendChild(b); it.el = b;
-  });
+  // (re)stock the reel, e.g. when another record is loaded
+  r.fill = list => {
+    drum.textContent = '';
+    r.items = items = list; N = list.length; r.shown = -1;
+    items.forEach((it, i) => {
+      const b = document.createElement('div');
+      b.className = 't-item'; b.dataset.id = it.id; b.dataset.i = i; b.setAttribute('role', 'option');
+      b.style.setProperty('--c1', it.colors[0]); b.style.setProperty('--c2', it.colors[1]);
+      b.innerHTML = '<i class="t-disc"></i><b></b><span></span>';
+      drum.appendChild(b); it.el = b;
+    });
+  };
+  r.fill(items);
   r.index = () => mod(Math.round(r.pos), N);
   r.item = () => items[r.index()];
   r.find = id => Math.max(0, items.findIndex(x => x.id === id));
@@ -344,31 +350,72 @@ function labelReels(){
   for (const it of reels[0].items){
     const [b, s] = [it.el.children[1], it.el.children[2]];
     if (!it.song){ b.textContent = tr('song.shuffleChip', null, 'Shuffle'); s.textContent = tr('t.everyLevel', null, 'EVERY LEVEL'); }
-    else { b.textContent = I18N ? I18N.song(it.song) : it.song.name; s.textContent = it.song.ru; }
+    else { b.textContent = I18N ? I18N.song(it.song) : it.song.name; s.textContent = I18N ? I18N.songSub(it.song) : it.song.ru; }
   }
   for (const it of reels[1].items){
     const [b, s] = [it.el.children[1], it.el.children[2]], l = it.style ? (I18N ? I18N.style(it.style) : it.style) : null;
     b.textContent = l ? l.name : tr('t.auto', null, 'Auto remix');
     s.textContent = l ? l.tag : tr('t.everyLevel', null, 'EVERY LEVEL');
   }
+  paintCrate();
   paintDeck();
 }
+const songItems = a => [{ id: 'shuffle', colors: ['#fbbf24', '#f472b6'] }]
+  .concat(a.songs.map((s, i) => ({ id: s.id, song: s, colors: [SONG_COLORS[i % SONG_COLORS.length], SONG_COLORS[(i + 3) % SONG_COLORS.length]] })));
 function buildReels(){
   const a = A(); if (!a || !$('tSongReel')) return;
-  const songs = [{ id: 'shuffle', colors: ['#fbbf24', '#f472b6'] }]
-    .concat(a.songs.map((s, i) => ({ id: s.id, song: s, colors: [SONG_COLORS[i % SONG_COLORS.length], SONG_COLORS[(i + 3) % SONG_COLORS.length]] })));
   const styles = [{ id: 'chain', colors: ['#67e8f9', '#f472b6'] }]
     .concat(a.styles.map(s => ({ id: s.id, style: s, colors: s.colors })));
-  makeReel($('tSongReel'), 'song', songs, id => { a.setSong(id); onCommit('song'); });
+  makeReel($('tSongReel'), 'song', songItems(a), id => { a.setSong(id); onCommit('song'); });
   makeReel($('tStyleReel'), 'style', styles, id => { a.setSource(id); onCommit('style'); });
+  buildCrate();
   labelReels();
   syncReels();
   setActive(0);
+  // a record loaded from the game sidebar restocks the song reel too
+  if (a.onRecord) a.onRecord(() => { restock(); });
+}
+/* ---------- record crate: pick which record the jukebox plays from ---------- */
+function buildCrate(){
+  const a = A(), crate = $('tCrate'); if (!crate || !a.records) return;
+  crate.textContent = '';
+  for (const rec of a.records){
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 't-sleeve'; b.dataset.record = rec.id; b.setAttribute('role', 'radio');
+    b.style.setProperty('--c1', rec.colors[0]); b.style.setProperty('--c2', rec.colors[1]);
+    b.innerHTML = '<i class="t-sl-disc" aria-hidden="true"></i><i class="t-sl-art" aria-hidden="true"></i><span></span>';
+    b.addEventListener('click', e => { e.stopPropagation(); pickRecord(rec.id); });
+    crate.appendChild(b);
+  }
+}
+function pickRecord(id){
+  const a = A(); if (!a || a.state().record === id) return;
+  a.sfx('ui');
+  a.setRecord(id);   // fires onRecord → restock
+}
+function restock(){
+  const a = A(); if (!a || reels.length < 2) return;
+  reels[0].fill(songItems(a));
+  reels[0].h = 0;
+  labelReels();
+  reels[0].jump(reels[0].find(a.state().songSel));
+  if (deck.on){ resolve('song'); a.auditionSong(deck.song); }
+  paintCrate(); paintDeck();
+}
+function paintCrate(){
+  const a = A(), crate = $('tCrate'); if (!crate || !a) return;
+  const cur = a.state().record;
+  for (const b of crate.children){
+    const rec = a.records.find(r => r.id === b.dataset.record), on = rec.id === cur;
+    b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false');
+    b.lastChild.textContent = I18N ? I18N.record(rec) : rec.name;
+  }
 }
 // line the reels up with the saved choices (the sidebar can change them during a game)
 function syncReels(){
   const a = A(); if (!a || reels.length < 2) return;
   const s = a.state();
+  if (reels[0].items.length !== a.songs.length + 1 || reels[0].items.some((it, i) => i && it.id !== a.songs[i - 1].id)) restock();
   reels[0].jump(reels[0].find(s.songSel));
   reels[1].jump(reels[1].find(s.source === 'off' ? 'chain' : s.source));
 }
@@ -407,6 +454,8 @@ function paintDeck(){
   v.style.setProperty('--c1', y.colors[0]); v.style.setProperty('--c2', y.colors[1]);
   $('tVSong').textContent = s.el.children[1].textContent;
   $('tVStyle').textContent = y.el.children[1].textContent;
+  const rec = a && a.records && a.records.find(r => r.id === a.state().record);
+  if ($('tVRec')) $('tVRec').textContent = rec ? (I18N ? I18N.record(rec) : rec.name) : '';
   root.classList.toggle('juke-on', deck.on);
   const btn = $('tJukeBtn');
   btn.setAttribute('aria-pressed', deck.on ? 'true' : 'false');
@@ -505,7 +554,7 @@ window.addEventListener('keydown', e => {
   e.stopImmediatePropagation();
   const a = A(); if (a) a.unlock();
   if (skipIntro()){ e.preventDefault(); return; }
-  const onBtn = e.target && e.target.closest && e.target.closest('.t-seg button, .t-toggle, .t-link, .t-juke-btn');
+  const onBtn = e.target && e.target.closest && e.target.closest('.t-seg button, .t-toggle, .t-link, .t-juke-btn, .t-sleeve');
   if (k === 'Enter' || k === ' '){
     if (onBtn) return;            // let the focused control handle it
     e.preventDefault(); play();
