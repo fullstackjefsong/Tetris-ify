@@ -120,7 +120,7 @@ const ZH_STYLES = {
 
 const ZH_SONGS = {
   korobeiniki: '货郎', kalinka: '卡林卡', darkeyes: '黑眼睛', volga: '伏尔加船夫曲',   troika: '三套车', katyusha: '喀秋莎',
-  fengzhong: '风中的承诺', xihai: '西海情歌', butterfly: '梁祝', kangding: '康定情歌'
+  fengzhong: '风中的承诺', xihai: '西海情歌', butterfly: '梁祝', kangding: '康定情歌', meiyici: '每一次'
 };
 const ZH_RECORDS = { russian: '俄罗斯民歌', chinese: '中国旋律' };
 

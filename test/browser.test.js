@@ -107,10 +107,10 @@ const inkOf = (page, sel) => page.evaluate(sel => {
   await page.waitForTimeout(500);
   ok('loading Chinese Melodies restocks the song reel with Shuffle + its 4 songs', await page.evaluate(() => {
     const ids = [...document.querySelectorAll('#tSongReel .t-item')].map(b => b.dataset.id);
-    return ids.join() === 'shuffle,fengzhong,xihai,butterfly,kangding' && window.TetrisifyAudio.state().record === 'chinese' &&
+    return ids.join() === 'shuffle,fengzhong,xihai,butterfly,kangding,meiyici' && window.TetrisifyAudio.state().record === 'chinese' &&
       localStorage.getItem('tetrisify-record') === 'chinese' && window.TetrisifyAudio.state().songSel === 'shuffle' &&
       document.querySelector('#tSongReel .t-item.on').dataset.id === 'shuffle' &&
-      [...document.getElementById('songSelect').options].map(o => o.value).join() === 'shuffle,fengzhong,xihai,butterfly,kangding' &&
+      [...document.getElementById('songSelect').options].map(o => o.value).join() === 'shuffle,fengzhong,xihai,butterfly,kangding,meiyici' &&
       document.getElementById('tVRec').textContent === 'Chinese Melodies';
   }));
   await page.click('#tSongReel .t-item[data-id="butterfly"]', { force: true });
@@ -365,7 +365,7 @@ const inkOf = (page, sel) => page.evaluate(sel => {
     ok: ['A', 'B'].every(k => s.sec[k].steps === 128 && s.sec[k].chords.length === 8 &&
       s.sec[k].chords.every(c => c.length >= 1 && c.length <= 2 && c.every(x => x && x.root != null)) &&
       Object.keys(s.sec[k].ev).length > 8) })));
-  ok('every song has two 8-bar sections with chords for every bar', songData.length === 10 && songData.every(s => s.ok),
+  ok('every song has two 8-bar sections with chords for every bar', songData.length === 11 && songData.every(s => s.ok),
     JSON.stringify(songData));
   const mix = await page.evaluate(async () => {
     const A = window.TetrisifyAudio, sel = document.getElementById('levelTrackBehavior');
@@ -395,7 +395,7 @@ const inkOf = (page, sel) => page.evaluate(sel => {
     await page.textContent('#musicGenre'));
   const songLevels = await page.evaluate(async () => {
     const A = window.TetrisifyAudio, out = {};
-    for (const s of ['kalinka', 'darkeyes', 'volga', 'troika', 'katyusha', 'fengzhong', 'xihai', 'butterfly', 'kangding'])
+    for (const s of ['kalinka', 'darkeyes', 'volga', 'troika', 'katyusha', 'fengzhong', 'xihai', 'butterfly', 'kangding', 'meiyici'])
       for (const id of ['jazz', 'lofi', 'hyper']) out[`${s}/${id}`] = await A.renderOffline(id, 6, { song: s });
     return out;
   });

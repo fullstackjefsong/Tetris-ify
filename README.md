@@ -35,6 +35,7 @@ song plays in any remix style.
 | Love Song of the West Sea | 西海情歌 | Dao Lang, 2006; verse and chorus |
 | Butterfly Lovers | 梁祝 | The love theme of the 1959 violin concerto |
 | Kangding Love Song | 康定情歌 | Sichuan folk song, from the zh.wikipedia score |
+| Every Time | 每一次 | Lei Lei, 1990, theme from the TV series 渴望; verse and chorus |
 
 Load a record from the crate above the title-screen turntable or the Remix panel's **Record** list;
 its songs then fill the song reel, the **Song** list and Shuffle. Pick the song on the title-screen jukebox or in the Remix panel's **Song** list. **Shuffle** comes
@@ -71,7 +72,7 @@ such as hard drops and Tetrises.
 
 ## Install
 
-Download `Tetris-ify-Setup-1.12.2.exe` (Windows ARM64) from
+Download `Tetris-ify-Setup-1.13.0.exe` (Windows ARM64) from
 [Releases](https://github.com/fullstackjefsong/Tetris-ify/releases/latest), or build it yourself
 into `dist\` with `npm run dist`. The installer adds Start-menu and desktop shortcuts.
 It is not code-signed, so on first run Windows SmartScreen will show a warning: choose

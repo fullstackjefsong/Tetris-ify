@@ -223,6 +223,30 @@ const FENG = {
   ], ['C','Am','C','Em','Dm F','F C','G','C']]
 };
 
+// 每一次 (Lei Lei, 1990, from the TV series 渴望), from the erhu jianpu (1=bB, sol mode), here 1=C.
+// A: the opening verse (bars 1-8); B: the "5. 5 5 6" chorus to its first cadence on low 5 (bars 9-16).
+const MYC_V = [['D5',2],['D5',2],['D5',2],['A5',2],['G5',6],['E5',2], ['D5',3],['C5',1],['D5',2],['E5',2],['G4',8]];
+const MYC_C = [['G5',3],['G5',1],['G5',2],['A5',2],['G5',6],['E5',2], ['A5',3],['A5',1],['G5',2],['D5',2],['E5',8]];
+const MEIYICI = {
+  A: [[
+    ...MYC_V,
+    ['E4',4],['G4',4],['A4',2],['G4',1],['A4',1],['C5',3],['C5',1],
+    ['A4',3],['C5',1],['A4',2],['E5',2],['D5',8],
+    ...MYC_V,
+    ['E4',4],['G4',4],['A4',2],['G4',1],['A4',1],['C5',4],
+    ['D5',1],['D5',2],['D5',1],['C5',2],['A4',2],['G4',8]
+  ], ['Dm C','Dm G','Em Am','Am Dm','Dm C','Dm G','C Am','Dm G']],
+  B: [[
+    ...MYC_C,
+    ['G5',3],['G5',1],['D5',2],['C5',1],['B4',1],['A4',6],['C5',2],
+    ['G4',1],['G4',2],['E4',1],['A4',2],['C5',2],['D5',8],
+    ...MYC_C,
+    ['G5',3],['G5',1],['D5',2],['G4',1],['A4',1],['C5',6],['A4',1],['C5',1],
+    ['D5',1],['D5',3],['C5',2],['A4',2],['G4',8]
+  ], ['C','Am Em','G Am','C G','C','Am Em','G C','Dm C']],
+  through: true
+};
+
 const CHORDS = {
   Am:{ root:9, tri:[0,3,7], ext:[0,3,7,10,14] },
   E: { root:4, tri:[0,4,7], ext:[0,4,7,10] },
@@ -251,7 +275,8 @@ const SONGS = [
   song('fengzhong', 'Promise in the Wind', '风中的承诺', 1990, FENG, 'chinese'),
   song('xihai', 'Love Song of the West Sea', '西海情歌', 2006, XIHAI, 'chinese'),
   song('butterfly', 'Butterfly Lovers', '梁祝', 1959, BUTTERFLY, 'chinese'),
-  song('kangding', 'Kangding Love Song', '康定情歌', 1946, KANGDING, 'chinese')
+  song('kangding', 'Kangding Love Song', '康定情歌', 1946, KANGDING, 'chinese'),
+  song('meiyici', 'Every Time', '每一次', 1990, MEIYICI, 'chinese')
 ];
 // a record is a set of songs the jukebox, the song picker and Shuffle draw from
 const RECORDS = [
