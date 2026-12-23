@@ -20,21 +20,21 @@ song plays in any remix style.
 
 | Song | Original | Notes |
 |---|---|---|
-| Korobeiniki | ÐšÐ¾Ñ€Ð¾Ð±ÐµÐ¹Ð½Ð¸ÐºÐ¸ | 1861 folk song, the classic Tetris theme |
-| Kalinka | ÐšÐ°Ð»Ð¸Ð½ÐºÐ° | Ivan Larionov, 1860: the fast chorus and the slow verse |
-| Dark Eyes | ÐžÑ‡Ð¸ Ñ‡Ñ‘Ñ€Ð½Ñ‹Ðµ | Florian Hermann, 1884, in a 4/4 gypsy-jazz feel |
-| Volga Boatmen | Ð­Ð¹, ÑƒÑ…Ð½ÐµÐ¼! | From Balakirev's 1866 collection |
-| Troika | Ð’Ð¾Ñ‚ Ð¼Ñ‡Ð¸Ñ‚ÑÑ Ñ‚Ñ€Ð¾Ð¹ÐºÐ° Ð¿Ð¾Ñ‡Ñ‚Ð¾Ð²Ð°Ñ | Folk song, c. 1901 (ä¸‰å¥—è½¦ in Chinese), from the a-pesni.org score |
-| Katyusha | ÐšÐ°Ñ‚ÑŽÑˆÐ° | Matvey Blanter, 1938 (å–€ç§‹èŽŽ in Chinese), from the CC0 [Wikimedia Commons score](https://commons.wikimedia.org/wiki/File:Katyusha_basic_sheet_music.png) |
+| Korobeiniki | Коробейники | 1861 folk song, the classic Tetris theme |
+| Kalinka | Калинка | Ivan Larionov, 1860: the fast chorus and the slow verse |
+| Dark Eyes | Очи чёрные | Florian Hermann, 1884, in a 4/4 gypsy-jazz feel |
+| Volga Boatmen | Эй, ухнем! | From Balakirev's 1866 collection |
+| Troika | Вот мчится тройка почтовая | Folk song, c. 1901 (三套车 in Chinese), from the a-pesni.org score |
+| Katyusha | Катюша | Matvey Blanter, 1938 (喀秋莎 in Chinese), from the CC0 [Wikimedia Commons score](https://commons.wikimedia.org/wiki/File:Katyusha_basic_sheet_music.png) |
 
 **Chinese Melodies**:
 
 | Song | Original | Notes |
 |---|---|---|
-| Promise in the Wind | é£Žä¸­çš„æ‰¿è¯º | Li Yijun; verse and chorus |
-| Love Song of the West Sea | è¥¿æµ·æƒ…æ­Œ | Dao Lang, 2006; verse and chorus |
-| Butterfly Lovers | æ¢ç¥ | The love theme of the 1959 violin concerto |
-| Kangding Love Song | åº·å®šæƒ…æ­Œ | Sichuan folk song, from the zh.wikipedia score |
+| Promise in the Wind | 风中的承诺 | Li Yijun; verse and chorus |
+| Love Song of the West Sea | 西海情歌 | Dao Lang, 2006; verse and chorus |
+| Butterfly Lovers | 梁祝 | The love theme of the 1959 violin concerto |
+| Kangding Love Song | 康定情歌 | Sichuan folk song, from the zh.wikipedia score |
 
 Load a record from the crate above the title-screen turntable or the Remix panel's **Record** list;
 its songs then fill the song reel, the **Song** list and Shuffle. Pick the song on the title-screen jukebox or in the Remix panel's **Song** list. **Shuffle** comes
@@ -48,7 +48,7 @@ every remix style and a chip after Shuffle, so the picker never grows a longer l
 | Level | Remix | Style |
 |---|---|---|
 | Title | Tundra Bells | Ambient bells (title theme) |
-| 1 | CafÃ© Arbat | Late-night jazz (vibraphone, Rhodes, upright bass, brushes) |
+| 1 | Café Arbat | Late-night jazz (vibraphone, Rhodes, upright bass, brushes) |
 | 2 | Dacha Lo-Fi | Lo-fi hip-hop |
 | 3 | Neon Moscow | Chillwave |
 | 4 | Cartridge '89 | Soft chiptune |
@@ -75,15 +75,15 @@ Download `Tetris-ify-Setup-1.12.2.exe` (Windows ARM64) from
 [Releases](https://github.com/fullstackjefsong/Tetris-ify/releases/latest), or build it yourself
 into `dist\` with `npm run dist`. The installer adds Start-menu and desktop shortcuts.
 It is not code-signed, so on first run Windows SmartScreen will show a warning: choose
-**More info â†’ Run anyway**.
+**More info → Run anyway**.
 
 ## Controls
 
 | Key | Action |
 |---|---|
-| â† â†’ | Move (DAS/ARR auto-repeat) |
-| â†“ | Soft drop |
-| â†‘ / X | Rotate clockwise |
+| ← → | Move (DAS/ARR auto-repeat) |
+| ↓ | Soft drop |
+| ↑ / X | Rotate clockwise |
 | Z | Rotate counter-clockwise |
 | Space | Hard drop |
 | C / Shift | Hold |
@@ -95,11 +95,11 @@ It is not code-signed, so on first run Windows SmartScreen will show a warning: 
 Gameplay includes SRS wall kicks, a seven-bag randomizer, hold, a five-piece preview, a ghost
 piece, lock delay with move resets, T-spins, combos, and back-to-back bonuses.
 
-**Settings â†’ Move sensitivity** sets how quickly a held â† â†’ starts sliding and how fast it slides:
+**Settings → Move sensitivity** sets how quickly a held ← → starts sliding and how fast it slides:
 **Gentle**, **Normal** (the default), **Quick**, or **Pro**. Normal waits 210 ms before auto-repeat,
 so a quick tap moves exactly one cell.
 
-Early levels last longer: levels 1â€“7 need 20, 20, 18, 16, 15, 14 and 12 lines, and from level 8
+Early levels last longer: levels 1–7 need 20, 20, 18, 16, 15, 14 and 12 lines, and from level 8
 on every 10 lines is a new level.
 
 The well fills the window's full height, centered in a wide stage between two narrow side bars.
@@ -112,7 +112,7 @@ The game opens on a SONG Labs title screen. The logo intro docks to the corner, 
 wordmark drops in, and tetrominoes drift behind a spectrum ribbon that moves with the music.
 **Play** (or Enter) starts a run. Below it is a jukebox: two spinning record reels, **Song** on
 the left and **Remix style** on the right, with **Shuffle** and **Auto remix** in focus by default.
-Drag or flick a reel, scroll over it, click a record, or use â†‘ â†“ (â† â†’ switch reels). Whatever
+Drag or flick a reel, scroll over it, click a record, or use ↑ ↓ (← → switch reels). Whatever
 lands in the window becomes the soundtrack. **Preview** (or J) drops the needle on the turntable
 and plays that song in that style right on the title screen; keep spinning to hear other pairs.
 Above the turntable is a record crate: click **Russian Folk Songs** or **Chinese Melodies** to load that record onto the song reel.
@@ -127,27 +127,27 @@ game-over menu to return to the title screen.
   with a slight bounce. A Tetris adds a brief slow-motion moment and a bigger sweep.
 - T-spins send out a ring. A combo counter heats up as the combo grows, and a **B2B** badge
   lights up during back-to-back streaks.
-- **è§åº• / Back to the bottom**: after the stack has piled at least 8 rows high, a clear that
+- **见底 / Back to the bottom**: after the stack has piled at least 8 rows high, a clear that
   reaches the floor row lights up the bottom of the well and calls it out.
-- An **all clear (å…¨æ¸…)** empties the whole board: letterbox bars close in, light rays turn, and
+- An **all clear (全清)** empties the whole board: letterbox bars close in, light rays turn, and
   **ALL CLEAR** punches through with the bonus, while play holds still for a moment. It also throws
-  confetti and awards a bonus of 800 / 1200 / 1800 / 2000 Ã— level for 1â€“4 lines.
+  confetti and awards a bonus of 800 / 1200 / 1800 / 2000 × level for 1–4 lines.
 - Each level-up shows a level card with the new remix, and the board palette changes.
 - When the stack nears the top, the edges pulse red and the music goes muffled.
 - Points float up from each clear, the score counts up smoothly, and the well's edge glow and
   ghost piece pulse with the beat.
 
-**Settings â†’ Effects** can be set to Wild, Full, Subtle, or Off, and screen shake can be turned off
+**Settings → Effects** can be set to Wild, Full, Subtle, or Off, and screen shake can be turned off
 separately.
 
 ## Language
 
-The interface is available in English (default) and Simplified Chinese (ç®€ä½“ä¸­æ–‡). Switch with the
-**EN | ä¸­æ–‡** toggle in the title screen's top-right corner or **Settings â†’ Language**; the choice is saved.
+The interface is available in English (default) and Simplified Chinese (简体中文). Switch with the
+**EN | 中文** toggle in the title screen's top-right corner or **Settings → Language**; the choice is saved.
 
 ## Visuals
 
-**Settings â†’ Visuals** switches between **Psychedelic** (the default), **Soviet retro** and **Classic**. Psychedelic mode puts a
+**Settings → Visuals** switches between **Psychedelic** (the default), **Soviet retro** and **Classic**. Psychedelic mode puts a
 liquid light show behind the game: warped oil-film colors that take on the current remix's palette,
 brighten on the beat, and flare on line clears. Blocks get an iridescent sheen, the skyline turns
 rainbow, and a Tetris spins the board through the color wheel. The well stays dark so pieces are
@@ -157,9 +157,9 @@ always easy to read. With reduced motion turned on in Windows, it defaults to Cl
 the Historical Museum, the Kremlin wall, Lenin's Mausoleum, the Senate flying the red flag,
 Spasskaya Tower with its ruby star and a clock that keeps real time, and St. Basil's onion domes,
 rim-lit in gold under a constructivist sunburst and sweeping searchlights, with a cobbled square
-and a halftone print finish. Big clears fire a salute. The UI becomes a beige Ð­Ð»ÐµÐºÑ‚Ñ€Ð¾Ð½Ð¸ÐºÐ°
-computer: red â˜… title strips, green-phosphor CRT panels and chunky keycap buttons, with a Ð¡Ð¡Ð¡Ð 
-badge on the well. The well becomes the green-phosphor screen of the Ð­Ð»ÐµÐºÑ‚Ñ€Ð¾Ð½Ð¸ÐºÐ°-60
+and a halftone print finish. Big clears fire a salute. The UI becomes a beige Электроника
+computer: red ★ title strips, green-phosphor CRT panels and chunky keycap buttons, with a СССР
+badge on the well. The well becomes the green-phosphor screen of the Электроника-60
 that Tetris was written on in 1984 (the ghost piece is drawn in its original `[]` characters), the
 side flanks show a terminal readout, and the pieces turn to red, gold, cream and steel enamel.
 
